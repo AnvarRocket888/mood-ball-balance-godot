@@ -12,6 +12,7 @@ const TAB_SCENES := [
 ]
 
 var store: MoodStore
+var feedback: FeedbackService
 var tabs: Array[TabView] = []
 var current_tab := 0
 
@@ -47,6 +48,11 @@ func _ready() -> void:
 	store.name = "MoodStore"
 	add_child(store)
 	store.load()
+
+	feedback = FeedbackService.new()
+	feedback.name = "Feedback"
+	feedback.store = store
+	add_child(feedback)
 
 	for i in TAB_SCENES.size():
 		var view := TabView.new()
