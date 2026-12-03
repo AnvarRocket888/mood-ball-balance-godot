@@ -1,0 +1,162 @@
+name: Build & Upload iOS (TestFlight)
+
+# Полный релизный пайплайн игры:
+#   gray  — нативные плагины → экспорт Godot (main.tscn + core) → патч Xcode (SPM)
+#           → подпись match → IPA → TestFlight;
+#   white — экспорт Godot (сцена из build_config.json, без core и SDK)
+#           → подпись match → IPA → TestFlight.
+#
+# Запускается только вручную (Run workflow).
+#
+# Требуемые секреты:
+#   APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_P8,
+#   IOS_BUNDLE_ID, APPLE_TEAM_ID, APPLE_CONNECT_EMAIL,
+#   MATCH_REPOSITORY, MATCH_DEPLOY_KEY, MATCH_PASSWORD,
+#   GH_PAT (только для ios_setup.yml)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Тип сборки"
+        type: choice
+        required: true
+        default: gray
+        options:
+          - gray
+          - white
+      app_version:
+        description: "Версия для Info.plist (например 1.0.0)"
+        required: false
+        default: ""
+
+env:
+  GODOT_VERSION: "4.7.1-stable"
+  GODOT_URL: "https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_macos.universal.zip"
+  GODOT_BIN: ".ci/godot/Godot.app/Contents/MacOS/Godot"
+  BUILD_FLAVOR: ${{ inputs.build_type }}
+
+jobs:
+  build-and-upload:
+    name: Build ${{ inputs.build_type }} IPA → TestFlight
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "latest-stable"
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+
+      # ── Godot и артефакты сборки (кешируются) ────────────────────────────────
+
+      - name: Cache Godot binary
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: .ci/godot
+          key: godot-${{ env.GODOT_VERSION }}-macos
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .ci/godot
+          curl -sL --fail -o godot.zip "$GODOT_URL"
+          unzip -q godot.zip -d .ci/godot
+          rm -f godot.zip
+          test -x "$GODOT_BIN"
+
+      - name: Cache export template (ios.zip)
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: build/templates
+          key: templates-${{ env.GODOT_VERSION }}
+
+      - name: Setup export templates
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: ./scripts/setup_templates.sh
+
+      - name: Cache engine headers (for native plugins)
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/.cache
+            build/godot_headers
+          key: headers-${{ env.GODOT_VERSION }}-v1
+
+      # ── Подпись ──────────────────────────────────────────────────────────────
+
+      - name: Setup SSH for Match repository
+        env:
+          MATCH_DEPLOY_KEY: ${{ secrets.MATCH_DEPLOY_KEY }}
+        run: |
+          mkdir -p $HOME/.ssh
+          echo "$MATCH_DEPLOY_KEY" > $HOME/.ssh/match_deploy_key
+          chmod 600 $HOME/.ssh/match_deploy_key
+          ssh-keyscan github.com >> $HOME/.ssh/known_hosts
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/match_deploy_key -o IdentitiesOnly=yes"
+
+      - name: Create App Store Connect API Key
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8_CONTENT: ${{ secrets.APPSTORE_P8 }}
+        run: |
+          mkdir -p $HOME/private_keys
+          KEY_PATH=$HOME/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
+          if printf '%s' "$APPSTORE_P8_CONTENT" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s' "$APPSTORE_P8_CONTENT" | tr -d '\r' > "$KEY_PATH"
+          else
+            printf '%s' "$APPSTORE_P8_CONTENT" | base64 --decode 2>/dev/null | tr -d '\r' > "$KEY_PATH" || {
+              echo "Не удалось декодировать APPSTORE_P8: ожидается содержимое .p8 или base64." >&2
+              exit 1
+            }
+          fi
+          chmod 600 "$KEY_PATH"
+          echo "APP_STORE_CONNECT_API_KEY_PATH=$KEY_PATH" >> $GITHUB_ENV
+
+      - name: Install Fastlane dependencies
+        run: bundle install
+
+      # ── Сборка и залив (fastlane beta: плагины → экспорт → патч → подпись → IPA → TestFlight)
+
+      - name: Build and upload with Fastlane
+        env:
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_DEPLOY_KEY: ${{ secrets.MATCH_DEPLOY_KEY }}
+          MATCH_REPOSITORY: ${{ secrets.MATCH_REPOSITORY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          APPLE_CONNECT_EMAIL: ${{ secrets.APPLE_CONNECT_EMAIL }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+          APP_VERSION: ${{ inputs.app_version }}
+          BUILD_FLAVOR: ${{ inputs.build_type }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          GODOT: ${{ env.GODOT_BIN }}
+        run: |
+          eval "$(ssh-agent -s)"
+          echo "$MATCH_DEPLOY_KEY" | tr -d '\r' | ssh-add -
+          bundle exec fastlane ios beta
+
+      - name: Show artifacts summary
+        if: always()
+        run: |
+          ls -la artifacts/ 2>/dev/null || true
+
+      - name: Clean up
+        if: always()
+        run: |
+          rm -rf $HOME/.ssh/match_deploy_key || true
+          rm -rf $HOME/private_keys || true

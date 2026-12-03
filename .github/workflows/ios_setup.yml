@@ -1,0 +1,29 @@
+name: iOS One-Time Setup
+
+# Первичная настройка CI для конкретного репозитория игры (запускается вручную один раз).
+# Генерирует ed25519 deploy-ключ и добавляет его в существующий приватный
+# match-репозиторий сертификатов, приватную часть кладёт в секрет MATCH_DEPLOY_KEY.
+#
+# Требуемые секреты: GH_PAT, MATCH_REPOSITORY (org/repo для сертификатов).
+
+on: workflow_dispatch
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.2
+          bundler-cache: true
+
+      - name: Setup CI (ed25519 deploy key + secret)
+        shell: bash
+        run: |
+          bundle exec fastlane ios init_ci
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MATCH_REPOSITORY: ${{ secrets.MATCH_REPOSITORY }}

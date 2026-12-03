@@ -1,0 +1,11 @@
+/*
+ * Палитра приложения — источник правды для всех цветов.
+ * Заполняется клиентом или по ТЗ. Формат — CSS custom properties.
+ * После замены значений перенеси их в Godot-тему game/theme/app_theme.tres.
+ *
+ * Пример:
+ * --color-background: #0D0D1A;
+ * --color-text-primary: #FFFFFF;
+ */
+:root {
+}

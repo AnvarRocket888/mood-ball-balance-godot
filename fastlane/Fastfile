@@ -1,0 +1,267 @@
+# Fastfile для Godot Core iOS CI/CD.
+#
+# Пайплайн приложения: нативные плагины → экспорт Godot в Xcode-проект →
+# патч Xcode (SPM Firebase/AppsFlyer, plist, entitlements, NSE) → подпись → сборка/залив.
+#
+# Lanes:
+#   init_ci                    — первичная настройка CI: deploy-ключ в match-репозиторий (один раз)
+#   sync_certificates          — создать/обновить сертификаты (match appstore)
+#   sync_certificates_for_build— обновить профили для сборки (match readonly:false)
+#   pipeline                   — плагины → экспорт → патч Xcode (white: без плагинов и патча)
+#   build                      — собрать Release без подписи (локально/PR)
+#   beta                       — подпись через match → сборка IPA → TestFlight
+#                                (flavor из BUILD_FLAVOR: gray | white)
+#   upload_metadata            — метаданные ASO (AppstoreLanes.rb)
+#   upload_screenshots         — скриншоты ASO (AppstoreLanes.rb)
+#
+# Пути к скриптам — от корня проекта; sh_in_project делает cd из fastlane/ в корень.
+
+import "AppstoreLanes.rb"
+
+require "shellwords"
+
+platform :ios do
+  # `sh` в fastlane выполняется из каталога fastlane/, а действия — из корня.
+  def project_root
+    @project_root ||= begin
+      base = FastlaneCore::FastlaneFolder.path || Dir.pwd
+      base = File.expand_path(base)
+      File.basename(base) == "fastlane" ? File.expand_path("..", base) : base
+    end
+  end
+
+  def sh_in_project(command, **options)
+    sh("cd #{Shellwords.escape(project_root)} && #{command}", **options)
+  end
+
+  # ── Идентификаторы ──────────────────────────────────────────────────────────
+
+  def main_bundle_id
+    ENV["IOS_BUNDLE_ID"]
+  end
+
+  def extension_bundle_id
+    "#{ENV["IOS_BUNDLE_ID"]}.NotificationServiceExtension"
+  end
+
+  # Имена provisioning profiles в Apple Developer.
+  # По умолчанию match называет профили «match AppStore <bundle_id>»; мы задаём
+  # свои имена через параметр profile_name — это просто bundle id, без префикса.
+  def main_profile_name
+    main_bundle_id
+  end
+
+  def extension_profile_name
+    extension_bundle_id
+  end
+
+  def match_git_url
+    "git@github.com:#{ENV['MATCH_REPOSITORY']}.git"
+  end
+
+  def build_flavor
+    flavor = ENV["BUILD_FLAVOR"].to_s
+    flavor = "gray" if flavor.empty?
+    UI.user_error!("BUILD_FLAVOR должен быть gray или white") unless %w[gray white].include?(flavor)
+    flavor
+  end
+
+  def white_build?
+    build_flavor == "white"
+  end
+
+  # match кладёт в lane_context фактическое имя установленного профиля.
+  def matched_profile_name(bundle_id, fallback)
+    mapping = Actions.lane_context[:MATCH_PROVISIONING_PROFILE_MAPPING] || {}
+    mapping[bundle_id] || fallback
+  end
+
+  # Общие опции match + один bundle id (profile_name — одно имя на вызов).
+  def match_options(api_key, bundle_id, profile_name)
+    {
+      type: "appstore",
+      storage_mode: "git",
+      git_url: match_git_url,
+      app_identifier: bundle_id,
+      profile_name: profile_name,
+      readonly: false,
+      api_key: api_key,
+      git_full_name: "github-actions[bot]",
+      git_user_email: "41898282+github-actions[bot]@users.noreply.github.com"
+    }
+  end
+
+  def appstore_api_key_from_content
+    app_store_connect_api_key(
+      key_id:      ENV["APPSTORE_KEY_ID"],
+      issuer_id:   ENV["APPSTORE_ISSUER_ID"],
+      key_content: ENV["APPSTORE_P8"]
+    )
+  end
+
+  def appstore_api_key_from_file
+    app_store_connect_api_key(
+      key_id:       ENV["APPSTORE_KEY_ID"],
+      issuer_id:    ENV["APPSTORE_ISSUER_ID"],
+      key_filepath: ENV["APP_STORE_CONNECT_API_KEY_PATH"]
+    )
+  end
+
+  # ── Первичная настройка CI ──────────────────────────────────────────────────
+
+  # Плагин github_action генерирует RSA 2048, который GitHub теперь отклоняет
+  # (нужно ≥3072 бит). Делаем ed25519 сами: публичную половину добавляем
+  # deploy-ключом в match-репозиторий, приватную кладём в секрет репозитория.
+  desc "One-time CI setup: create match repository deploy key and store it as a secret"
+  lane :init_ci do
+    require "fileutils"
+    require "json"
+    require "shellwords"
+    require "tmpdir"
+
+    match_repository = ENV["MATCH_REPOSITORY"].to_s
+    target_repository = ENV["GITHUB_REPOSITORY"].to_s
+    token = ENV["GH_PAT"].to_s
+
+    UI.user_error!("MATCH_REPOSITORY is missing") if match_repository.empty?
+    UI.user_error!("GITHUB_REPOSITORY is missing") if target_repository.empty?
+    UI.user_error!("GH_PAT is missing") if token.empty?
+
+    ENV["GH_TOKEN"] = token
+    key_dir = Dir.mktmpdir("match-deploy-key")
+    key_path = File.join(key_dir, "match_deploy_key")
+    key_title = "MATCH_DEPLOY_KEY for #{target_repository}"
+
+    begin
+      sh(%(ssh-keygen -t ed25519 -N "" -C "match-deploy-key" -f #{Shellwords.escape(key_path)} -q))
+      public_key = File.read("#{key_path}.pub").strip
+
+      keys = JSON.parse(sh(%(gh api #{Shellwords.escape("repos/#{match_repository}/keys")})))
+      keys.select { |key| key["title"] == key_title }.each do |key|
+        sh(%(gh api --method DELETE #{Shellwords.escape("repos/#{match_repository}/keys/#{key['id']}")}))
+      end
+
+      sh(%(gh api --method POST #{Shellwords.escape("repos/#{match_repository}/keys")} ) +
+         %(-f #{Shellwords.escape("title=#{key_title}")} ) +
+         %(-f #{Shellwords.escape("key=#{public_key}")} -F read_only=false))
+
+      sh(%(gh secret set MATCH_DEPLOY_KEY --repo #{Shellwords.escape(target_repository)} < #{Shellwords.escape(key_path)}))
+    ensure
+      FileUtils.rm_rf(key_dir)
+    end
+  end
+
+  # ── Сертификаты и профили ───────────────────────────────────────────────────
+
+  desc "Create/update codesigning certificates (match appstore)"
+  lane :sync_certificates do
+    api_key = appstore_api_key_from_content
+    match(match_options(api_key, main_bundle_id, main_profile_name))
+    match(match_options(api_key, extension_bundle_id, extension_profile_name))
+  end
+
+  desc "Sync codesigning certificates and provisioning profiles for build"
+  lane :sync_certificates_for_build do
+    api_key = appstore_api_key_from_file
+    match(match_options(api_key, main_bundle_id, main_profile_name))
+    match(match_options(api_key, extension_bundle_id, extension_profile_name)) unless white_build?
+  end
+
+  # ── Сборка ──────────────────────────────────────────────────────────────────
+
+  desc "Пайплайн: нативные плагины → экспорт Godot → патч Xcode"
+  lane :pipeline do
+    unless white_build?
+      sh_in_project("./ios/scripts/build_plugins.sh")
+      sh_in_project("./scripts/sync_plugins.sh")
+    end
+    sh_in_project("GODOT=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot} ./scripts/export_ios.sh release")
+    sh_in_project("./ios/scripts/patch_xcode.sh") unless white_build?
+  end
+
+  desc "Собрать Release без подписи (локально, PR)"
+  lane :build do
+    pipeline
+    xcodebuild(
+      project: File.join(project_root, "build/xcode/Godot.xcodeproj"),
+      scheme: "Godot",
+      configuration: "Release",
+      destination: "generic/platform=iOS",
+      derivedDataPath: File.join(project_root, "build/dd"),
+      xcargs: "CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY=\"\" CODE_SIGNING_REQUIRED=NO"
+    )
+  end
+
+  # ── TestFlight ──────────────────────────────────────────────────────────────
+
+  desc "Подпись через match, сборка IPA и залив в TestFlight"
+  lane :beta do
+    setup_ci
+
+    # Профили: gray — приложение + NSE; white — только приложение.
+    sync_certificates_for_build
+    main_profile = matched_profile_name(main_bundle_id, main_profile_name)
+    extension_profile = matched_profile_name(extension_bundle_id, extension_profile_name)
+
+    # Экспорт и патч Xcode-проекта.
+    pipeline
+
+    # Номер сборки и версия: CFBundleVersion = github.run_number.
+    build_number = ENV["BUILD_NUMBER"].to_s
+    UI.user_error!("BUILD_NUMBER env var is missing or empty") if build_number.empty?
+    info_plist = "build/xcode/Godot/Godot-Info.plist"
+    sh_in_project("plutil -replace CFBundleVersion -string #{Shellwords.escape(build_number)} #{info_plist}")
+    version = ENV["APP_VERSION"].to_s
+    unless version.empty?
+      sh_in_project("plutil -replace CFBundleShortVersionString -string #{Shellwords.escape(version)} #{info_plist}")
+    end
+    UI.message("Build number: #{build_number}, version: #{version.empty? ? '(из шаблона)' : version}")
+
+    # Ручная подпись профилями из match: приложение всегда, NSE — только в gray.
+    xcodeproj = File.join(project_root, "build/xcode/Godot.xcodeproj")
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: xcodeproj,
+      team_id: ENV["APPLE_TEAM_ID"],
+      bundle_identifier: main_bundle_id,
+      profile_name: main_profile,
+      code_sign_identity: "Apple Distribution"
+    )
+    unless white_build?
+      update_code_signing_settings(
+        use_automatic_signing: false,
+        path: xcodeproj,
+        targets: "NotificationServiceExtension",
+        team_id: ENV["APPLE_TEAM_ID"],
+        bundle_identifier: extension_bundle_id,
+        profile_name: extension_profile,
+        code_sign_identity: "Apple Distribution"
+      )
+    end
+
+    # Сборка IPA.
+    provisioning_profiles = {
+      main_bundle_id => main_profile
+    }
+    provisioning_profiles[extension_bundle_id] = extension_profile unless white_build?
+
+    build_app(
+      project: xcodeproj,
+      scheme: "Godot",
+      configuration: "Release",
+      output_directory: File.join(project_root, "artifacts"),
+      output_name: "Godot.ipa",
+      export_method: "app-store",
+      export_options: {
+        teamID: ENV["APPLE_TEAM_ID"],
+        provisioningProfiles: provisioning_profiles
+      }
+    )
+
+    # Залив в TestFlight.
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true,
+      api_key: appstore_api_key_from_file
+    )
+  end
+end

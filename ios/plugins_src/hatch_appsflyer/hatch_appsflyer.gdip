@@ -1,0 +1,15 @@
+[config]
+name="HatchAppsFlyer"
+binary="hatch_appsflyer.xcframework"
+
+initialization="hatch_appsflyer_init"
+deinitialization="hatch_appsflyer_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=[]
+
+capabilities=[]
+
+files=[]

@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://cmlsybrnxup10"]
+
+[ext_resource type="Script" uid="uid://uqvb8s62a5la" path="res://core/screens/push_request_screen.gd" id="1"]
+
+[node name="PushRequestScreen" type="Control" unique_id=1484100003]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="BackgroundFallback" type="ColorRect" parent="." unique_id=1358629947]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.078, 0.125, 0.059, 1)
+
+[node name="Background" type="TextureRect" parent="." unique_id=677815701]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Title" type="Label" parent="." unique_id=613805942]
+unique_name_in_owner = true
+layout_mode = 0
+text = "ALLOW NOTIFICATIONS ABOUT BONUSES AND PROMOS"
+vertical_alignment = 2
+autowrap_mode = 3
+
+[node name="Subtitle" type="Label" parent="." unique_id=649614840]
+unique_name_in_owner = true
+layout_mode = 0
+text = "Stay tuned with best offers from our casino"
+vertical_alignment = 2
+autowrap_mode = 3
+
+[node name="PrimaryButton" type="Button" parent="." unique_id=1704651536]
+unique_name_in_owner = true
+layout_mode = 0
+text = "YES, I WANT BONUSES!"
+
+[node name="SkipButton" type="Button" parent="." unique_id=115454928]
+unique_name_in_owner = true
+layout_mode = 0
+text = "SKIP"

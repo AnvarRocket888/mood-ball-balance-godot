@@ -1,0 +1,15 @@
+[config]
+name="HatchPush"
+binary="hatch_push.xcframework"
+
+initialization="hatch_push_init"
+deinitialization="hatch_push_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["UserNotifications.framework"]
+
+capabilities=[]
+
+files=[]

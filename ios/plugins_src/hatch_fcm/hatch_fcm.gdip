@@ -1,0 +1,15 @@
+[config]
+name="HatchFCM"
+binary="hatch_fcm.xcframework"
+
+initialization="hatch_fcm_init"
+deinitialization="hatch_fcm_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=[]
+
+capabilities=[]
+
+files=[]

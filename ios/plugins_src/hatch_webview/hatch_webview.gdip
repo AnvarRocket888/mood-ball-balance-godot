@@ -1,0 +1,15 @@
+[config]
+name="HatchWebView"
+binary="hatch_webview.xcframework"
+
+initialization="hatch_webview_init"
+deinitialization="hatch_webview_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["WebKit.framework"]
+
+capabilities=[]
+
+files=[]

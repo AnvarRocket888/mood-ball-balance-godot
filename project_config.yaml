@@ -1,0 +1,17 @@
+# Единственный конфиг шаблона: из него scripts/setup_project.sh заполняет
+# project.godot, export_presets.cfg, core_settings.gd, build_config.json
+# и appstore_config.yml. Правится под конкретный проект, затем `make setup`.
+#
+# Обязательные поля: app_name, bundle_id (пустые и "___" — ошибка).
+
+app_name: "mood_ball_balance_godot"
+bundle_id: "com.temp.mood-ball-balance-godot"
+team_id: ""
+app_store_id: ""
+appsflyer_dev_key: ""
+endpoint_url: "https://your-server.com"
+app_version: "1.0"
+build_number: "1"
+icon_path: "icon.svg"
+white_main_scene: "res://game/scenes/fake_game.tscn"
+game_scene: ""

@@ -1,0 +1,151 @@
+name: 📸 Upload App Store Screenshots
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Загружает скриншоты во все локали App Store Connect.
+# Бинарник и метаданные НЕ затрагиваются.
+#
+# Источник скриншотов:
+#   Screenshots/gr/<device>/<NN>.png  — группа gr по ТЗ
+#   Screenshots/wh/<device>/<NN>.png  — группа wh по ТЗ
+#
+# Устройства и целевые размеры:
+#   iphone → 1242 × 2688  (iPhone 6.5")
+#   ipad   → 2048 × 2732  (iPad Pro 12.9")
+#
+# Порядок — по имени файла (01 < 02 < ...). Неверный размер — sips ресайзит.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "App Store version to target (e.g. 2.0)"
+        required: false
+        default: "1.0"
+      locale_set:
+        description: "Locales to upload screenshots for"
+        required: true
+        default: "en-US only"
+        type: choice
+        options:
+          - "en-US only"
+          - "all locales"
+
+jobs:
+  upload-screenshots:
+    name: Upload Screenshots → App Store Connect
+    runs-on: macos-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 💎 Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+
+      - name: 📐 Resize & distribute screenshots to fastlane/screenshots/<locale>/
+        env:
+          LOCALE_SET: ${{ inputs.locale_set }}
+        run: |
+          python3 << 'PYEOF'
+          import os, shutil, subprocess
+
+          # locale → variant (gr / wh) по ТЗ
+          ALL_LOCALES = {
+              "de-DE": "gr", "da": "gr", "en-GB": "gr", "fi": "gr",
+              "fr-FR": "gr", "el": "gr", "it": "gr", "ca": "gr",
+              "hr": "gr", "no": "gr", "nl-NL": "gr", "pl": "gr",
+              "pt-PT": "gr", "ro": "gr", "ru": "gr", "sv": "gr",
+              "sk": "gr", "es-ES": "gr", "cs": "gr", "tr": "gr",
+              "hu": "gr",
+              "en-US": "wh", "en-CA": "wh", "en-AU": "wh", "ar-SA": "wh",
+              "fr-CA": "wh", "he": "wh", "hi": "wh", "zh-Hant": "wh",
+              "zh-Hans": "wh", "ja": "wh", "ko": "wh", "ms": "wh",
+              "es-MX": "wh", "pt-BR": "wh", "th": "wh", "uk": "wh",
+              "vi": "wh", "id": "wh",
+          }
+
+          locale_set = os.environ.get("LOCALE_SET", "en-US only")
+          if locale_set == "all locales":
+              LOCALES = ALL_LOCALES
+              print(f"Mode: all locales ({len(LOCALES)} total)")
+          else:
+              LOCALES = {"en-US": "wh"}
+              print("Mode: en-US only")
+
+          DEVICES = {
+              "iphone": (1242, 2688),
+              "ipad": (2048, 2732),
+          }
+
+          SCREENSHOTS_ROOT = "Screenshots"
+          FASTLANE_SS = "fastlane/screenshots"
+
+          def get_size(path):
+              r = subprocess.run(
+                  ["sips", "-g", "pixelWidth", "-g", "pixelHeight", path],
+                  capture_output=True, text=True
+              )
+              w = h = None
+              for line in r.stdout.splitlines():
+                  if "pixelWidth" in line: w = int(line.split()[-1])
+                  if "pixelHeight" in line: h = int(line.split()[-1])
+              return w, h
+
+          def copy_or_resize(src, dst, tw, th):
+              os.makedirs(os.path.dirname(dst), exist_ok=True)
+              w, h = get_size(src)
+              if w == tw and h == th:
+                  shutil.copy(src, dst)
+                  return f"ok ({tw}×{th})"
+              subprocess.run(["sips", "-z", str(th), str(tw), src, "--out", dst], check=True, capture_output=True)
+              return f"resized {w}×{h} → {tw}×{th}"
+
+          total = 0
+          errors = []
+
+          for locale, variant in LOCALES.items():
+              for device, (tw, th) in DEVICES.items():
+                  src_dir = os.path.join(SCREENSHOTS_ROOT, variant, device)
+                  if not os.path.isdir(src_dir):
+                      errors.append(f"Missing source dir: {src_dir}")
+                      continue
+                  files = sorted(f for f in os.listdir(src_dir) if f.lower().endswith(".png"))
+                  if not files:
+                      errors.append(f"No .png files in: {src_dir}")
+                      continue
+                  for fname in files:
+                      src = os.path.join(src_dir, fname)
+                      dst = os.path.join(FASTLANE_SS, locale, f"{device}_{fname}")
+                      status = copy_or_resize(src, dst, tw, th)
+                      print(f"  ✅  [{variant}] {locale:10s} {device:7s} {fname}  ({status})")
+                      total += 1
+
+          print(f"\nDone: {total} screenshots processed.")
+          if errors:
+              print("\n⚠️  Warnings:")
+              for e in errors:
+                  print(f"  - {e}")
+          PYEOF
+
+      - name: 🗂️ Show screenshot upload summary
+        run: |
+          echo "=== Screenshot upload summary ==="
+          total_png=$(find fastlane/screenshots -name '*.png' | wc -l | tr -d ' ')
+          total_iphone=$(find fastlane/screenshots -name 'iphone_*.png' | wc -l | tr -d ' ')
+          total_ipad=$(find fastlane/screenshots -name 'ipad_*.png' | wc -l | tr -d ' ')
+          echo "  📱 iPhone screenshots : $total_iphone"
+          echo "  🖥  iPad screenshots   : $total_ipad"
+          echo "  📦 Total screenshots  : $total_png"
+
+      - name: 🚀 Upload screenshots to App Store Connect via Fastlane
+        run: bundle exec fastlane ios upload_screenshots
+        env:
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+          APP_VERSION: ${{ inputs.app_version }}
