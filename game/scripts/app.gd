@@ -50,6 +50,8 @@ func _ready() -> void:
 	add_child(store)
 	store.load()
 	_migrate_legacy()
+	if DemoMode.ENABLED:
+		DemoDataService.seed(store)
 
 	feedback = FeedbackService.new()
 	feedback.name = "Feedback"

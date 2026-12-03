@@ -14,7 +14,7 @@ config/name="mood_ball_balance_godot"
 config/description="iOS core for Godot games: AppsFlyer + Firebase push + config mode (web/game) + custom WebView."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://Icon.png"
 
 [autoload]
 

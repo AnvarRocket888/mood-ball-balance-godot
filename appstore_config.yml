@@ -1,11 +1,26 @@
-# Общие метаданные страницы App Store (для всех локалей).
-# Значения под проект игры. Читается workflow upload_metadata.yml.
+# ─────────────────────────────────────────────────────────────────────────────
+# appstore_config.yml — настройки App Store для этого проекта.
 #
-# Локальные описания — в descriptions/gr|wh/<locale>.txt (коды Apple: en-US, ru, ...).
+# Этот файл читается workflow .github/workflows/upload_metadata.yml
+# на шаге "Write shared metadata".
+#
+# Что редактировать здесь:
+#   - app_name, subtitle, keywords — отображаются в App Store
+#   - support_url     — страница поддержки (обязательна)
+#   - marketing_url   — сайт приложения (необязательна)
+#   - privacy_url     — политика конфиденциальности (обязательна)
+#
+# Правила:
+#   - Значения в двойных кавычках
+#   - keywords: через запятую, без пробелов, не более 100 символов
+#   - subtitle: не более 30 символов
+#   - Без trailing slash в URL
+# ─────────────────────────────────────────────────────────────────────────────
 
-app_name: "mood_ball_balance_godot"
-subtitle: "Short subtitle"
-keywords: "keyword1,keyword2,keyword3"
-support_url: "https://example.com/support"
-marketing_url: "https://example.com"
-privacy_url: "https://example.com/privacy"
+app_name:      "Mood Ball Balance"
+subtitle:      "Mood Tracker & Journal"
+keywords:      "journal,emotions,feelings,selfcare,mindfulness,wellness,mentalhealth,diary,checkin,gratitude,calm"
+
+support_url:   "https://mood-ball-balance.com/support.html"
+marketing_url: "https://mood-ball-balance.com"
+privacy_url:   "https://mood-ball-balance.com/privacy-policy.html"

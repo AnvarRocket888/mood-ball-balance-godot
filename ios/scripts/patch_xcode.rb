@@ -121,8 +121,17 @@ end
 EXT_NAME = "NotificationServiceExtension"
 
 def add_notification_service_extension(project, app_target, root)
+  app_version = app_target.build_configurations.first.build_settings["MARKETING_VERSION"] || "1.0"
+  app_build = app_target.build_configurations.first.build_settings["CURRENT_PROJECT_VERSION"] || "1"
+
   existing = project.targets.find { |t| t.name == EXT_NAME }
-  return if existing
+  if existing
+    existing.build_configurations.each do |config|
+      config.build_settings["MARKETING_VERSION"] = app_version
+      config.build_settings["CURRENT_PROJECT_VERSION"] = app_build
+    end
+    return
+  end
 
   # Исходники расширения копируем рядом с проектом (refs относительные).
   ext_dir = File.join(File.dirname(project.path), EXT_NAME)
@@ -158,7 +167,9 @@ def add_notification_service_extension(project, app_target, root)
       "CODE_SIGN_STYLE" => "Automatic",
       "TARGETED_DEVICE_FAMILY" => "1,2",
       "GENERATE_INFOPLIST_FILE" => "NO",
-      "SKIP_INSTALL" => "YES"
+      "SKIP_INSTALL" => "YES",
+      "MARKETING_VERSION" => app_version,
+      "CURRENT_PROJECT_VERSION" => app_build
     )
   end
 
