@@ -5,13 +5,30 @@ var app: GameApp
 var entry: MoodEntry
 var _note: TextEdit
 var _selected_tags: Array[String] = []
+var _photo_path := ""
+var _voice_path := ""
+var _recording := false
+var _playing := false
+var _photo_view: TextureRect
+var _photo_button: AppButton
+var _photo_menu: PopupMenu
+var _record_button: AppButton
+var _play_button: AppButton
+var _remove_voice: AppButton
 
 
 func setup(app_ref: GameApp, params: Dictionary = {}) -> void:
 	app = app_ref
 	entry = params.get("entry")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo_path = entry.photo_path
+	_voice_path = entry.voice_note_path
 	_build()
+	app.media.photo_ready.connect(_on_photo_ready)
+	app.media.photo_failed.connect(_on_photo_failed)
+	app.media.recording_ready.connect(_on_recording_ready)
+	app.media.recording_failed.connect(_on_recording_failed)
+	app.media.audio_finished.connect(_on_audio_finished)
 
 
 func _build() -> void:
@@ -104,17 +121,8 @@ func _build() -> void:
 		if entry.tags.has(tag) and not _selected_tags.has(tag):
 			_selected_tags.append(tag)
 
-	var photo := Label.new()
-	photo.text = "Photo — available after media plugin"
-	photo.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	photo.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
-	body.add_child(photo)
-
-	var voice := Label.new()
-	voice.text = "Voice note — available after media plugin"
-	voice.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	voice.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
-	body.add_child(voice)
+	_build_photo(body)
+	_build_voice(body)
 
 	var save := AppButton.new()
 	save.setup(AppStrings.ENTRY_DETAIL_SAVE)
@@ -127,8 +135,156 @@ func _build() -> void:
 	body.add_child(delete)
 
 
+func _build_photo(body: VBoxContainer) -> void:
+	var heading := Label.new()
+	heading.text = AppStrings.ENTRY_DETAIL_PHOTO_HEADING
+	heading.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
+	heading.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	body.add_child(heading)
+
+	_photo_view = TextureRect.new()
+	_photo_view.custom_minimum_size = Vector2(0, UiScale.px(160))
+	_photo_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_photo_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	body.add_child(_photo_view)
+
+	_photo_button = AppButton.new()
+	_photo_button.pressed.connect(_open_photo_menu)
+	body.add_child(_photo_button)
+
+	_photo_menu = PopupMenu.new()
+	_photo_menu.add_item(AppStrings.ENTRY_DETAIL_TAKE_PHOTO, 0)
+	_photo_menu.add_item(AppStrings.ENTRY_DETAIL_CHOOSE_PHOTO, 1)
+	_photo_menu.add_item(AppStrings.ENTRY_DETAIL_REMOVE_PHOTO, 2)
+	_photo_menu.id_pressed.connect(_on_photo_action)
+	add_child(_photo_menu)
+	_refresh_photo()
+
+
+func _refresh_photo() -> void:
+	_photo_view.visible = not _photo_path.is_empty()
+	_photo_button.text = AppStrings.ENTRY_DETAIL_CHANGE_PHOTO if not _photo_path.is_empty() else AppStrings.ENTRY_DETAIL_ADD_PHOTO
+	if _photo_path.is_empty():
+		return
+	var absolute := _photo_path
+	if absolute.begins_with("user://"):
+		absolute = ProjectSettings.globalize_path(absolute)
+	var image := Image.load_from_file(absolute)
+	if image != null:
+		_photo_view.texture = ImageTexture.create_from_image(image)
+
+
+func _open_photo_menu() -> void:
+	_photo_menu.popup_centered(Vector2i(int(UiScale.px(280)), 0))
+
+
+func _on_photo_action(id: int) -> void:
+	match id:
+		0:
+			app.media.pick_photo(entry.id, true)
+		1:
+			app.media.pick_photo(entry.id, false)
+		2:
+			app.media.delete_file(_photo_path)
+			_photo_path = ""
+			_refresh_photo()
+
+
+func _on_photo_ready(entry_id: String, path: String) -> void:
+	if entry_id == entry.id:
+		_photo_path = path
+		_refresh_photo()
+
+
+func _on_photo_failed(_entry_id: String, _reason: String) -> void:
+	app.toast(AppStrings.ENTRY_DETAIL_PHOTO_DENIED_MESSAGE)
+
+
+func _build_voice(body: VBoxContainer) -> void:
+	var heading := Label.new()
+	heading.text = AppStrings.ENTRY_DETAIL_VOICE_HEADING
+	heading.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
+	heading.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	body.add_child(heading)
+
+	_record_button = AppButton.new()
+	_record_button.pressed.connect(_toggle_record)
+	body.add_child(_record_button)
+
+	_play_button = AppButton.new()
+	_play_button.pressed.connect(_toggle_play)
+	body.add_child(_play_button)
+
+	_remove_voice = AppButton.new()
+	_remove_voice.setup(AppStrings.ENTRY_DETAIL_REMOVE_VOICE, "secondary")
+	_remove_voice.pressed.connect(func():
+		app.media.stop_voice()
+		app.media.delete_file(_voice_path)
+		_voice_path = ""
+		_playing = false
+		_refresh_voice()
+	)
+	body.add_child(_remove_voice)
+	_refresh_voice()
+
+
+func _refresh_voice() -> void:
+	_record_button.text = AppStrings.ENTRY_DETAIL_STOP_RECORDING if _recording else (AppStrings.ENTRY_DETAIL_RE_RECORD_VOICE if not _voice_path.is_empty() else AppStrings.ENTRY_DETAIL_RECORD_VOICE)
+	_play_button.visible = not _voice_path.is_empty()
+	_play_button.text = AppStrings.ENTRY_DETAIL_STOP_VOICE if _playing else AppStrings.ENTRY_DETAIL_PLAY_VOICE
+	_remove_voice.visible = not _voice_path.is_empty() and not _recording
+
+
+func _toggle_record() -> void:
+	if _recording:
+		app.media.stop_recording()
+		_recording = false
+	else:
+		app.media.start_recording(entry.id)
+		_recording = true
+	_refresh_voice()
+
+
+func _toggle_play() -> void:
+	if _playing:
+		app.media.stop_voice()
+		_playing = false
+	else:
+		app.media.play_voice(_voice_path)
+		_playing = true
+	_refresh_voice()
+
+
+func _on_recording_ready(entry_id: String, path: String) -> void:
+	if entry_id == entry.id:
+		_voice_path = path
+		_recording = false
+		_refresh_voice()
+
+
+func _on_recording_failed(_reason: String) -> void:
+	_recording = false
+	app.toast(AppStrings.ENTRY_DETAIL_MIC_DENIED_MESSAGE)
+	_refresh_voice()
+
+
+func _on_audio_finished() -> void:
+	_playing = false
+	_refresh_voice()
+
+
 func _save() -> void:
-	var updated := entry.copy_with({"note": _note.text, "tags": _selected_tags.duplicate()})
+	var changes := {
+		"note": _note.text,
+		"tags": _selected_tags.duplicate(),
+		"photo_path": _photo_path,
+		"voice_note_path": _voice_path,
+	}
+	if _photo_path.is_empty() and not entry.photo_path.is_empty():
+		changes["clear_photo"] = true
+	if _voice_path.is_empty() and not entry.voice_note_path.is_empty():
+		changes["clear_voice_note"] = true
+	var updated := entry.copy_with(changes)
 	app.store.update_entry(updated)
 	app.feedback.select()
 	app.pop(app.current_tab)

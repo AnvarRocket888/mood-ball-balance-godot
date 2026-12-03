@@ -1,0 +1,15 @@
+[config]
+name="HatchMedia"
+binary="hatch_media.xcframework"
+
+initialization="hatch_media_init"
+deinitialization="hatch_media_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["UIKit.framework","AVFoundation.framework","PhotosUI.framework","Photos.framework"]
+
+capabilities=[]
+
+files=[]

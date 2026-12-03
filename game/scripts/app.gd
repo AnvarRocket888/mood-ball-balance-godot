@@ -13,6 +13,7 @@ const TAB_SCENES := [
 
 var store: MoodStore
 var feedback: FeedbackService
+var media: MediaService
 var tabs: Array[TabView] = []
 var current_tab := 0
 
@@ -53,6 +54,13 @@ func _ready() -> void:
 	feedback.name = "Feedback"
 	feedback.store = store
 	add_child(feedback)
+
+	media = MediaService.new()
+	media.name = "Media"
+	add_child(media)
+	var core := _core()
+	if core != null:
+		core.signals.native_event.connect(media.on_native_event)
 
 	for i in TAB_SCENES.size():
 		var view := TabView.new()
@@ -123,14 +131,21 @@ func confirm(title: String, message: String, confirm_text: String, on_confirm: C
 	_dialog.confirm(title, message, confirm_text, on_confirm, destructive)
 
 
+func _core() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		return loop.root.get_node_or_null("HatchCore")
+	return null
+
+
 func clipboard_set(text: String) -> void:
-	var core := get_node_or_null("/root/HatchCore")
+	var core := _core()
 	if core != null and core.has_method("call_native"):
 		core.call_native("HatchPlatform", "set_clipboard", [text])
 
 
 func clipboard_get() -> String:
-	var core := get_node_or_null("/root/HatchCore")
+	var core := _core()
 	if core != null and core.has_method("call_native"):
 		var value = core.call_native("HatchPlatform", "get_clipboard", [])
 		return "" if value == null else str(value)

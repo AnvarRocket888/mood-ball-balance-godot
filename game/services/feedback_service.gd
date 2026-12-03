@@ -43,6 +43,13 @@ func warn() -> void:
 	_haptic("light")
 
 
+func _core() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		return loop.root.get_node_or_null("HatchCore")
+	return null
+
+
 func _play(index: int) -> void:
 	if store != null and not store.sound_enabled:
 		return
@@ -53,7 +60,7 @@ func _play(index: int) -> void:
 func _haptic(kind: String) -> void:
 	if store != null and not store.haptics_enabled:
 		return
-	var core := get_node_or_null("/root/HatchCore")
+	var core := _core()
 	if core != null and core.has_method("call_native"):
 		core.call_native("HatchPlatform", "haptic", [kind])
 	else:
