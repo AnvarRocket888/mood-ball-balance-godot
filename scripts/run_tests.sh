@@ -31,7 +31,7 @@ trap cleanup EXIT
 
 rm -rf "$TESTS_DST"
 mkdir -p "$TESTS_DST"
-cp "$TESTS_SRC"/*.gd "$TESTS_DST/"
+cp -R "$TESTS_SRC"/. "$TESTS_DST"/
 
 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$ROOT" --script res://tests/test_runner.gd
