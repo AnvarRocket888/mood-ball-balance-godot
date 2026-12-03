@@ -90,3 +90,15 @@ func _on_committed(emotion: String, intensity: float) -> void:
 	var entry := MoodEntry.create(emotion, intensity)
 	app.store.add_entry(entry)
 	app.feedback.logged()
+	var overlay = load("res://game/scenes/screens/drop.tscn").instantiate()
+	add_child(overlay)
+	var today := app.store.entries_for_day(DateUtils.to_iso(Time.get_datetime_dict_from_system()))
+	overlay.setup(app, entry, today.size(), app.store.stardust_balance)
+	overlay.finished.connect(_on_drop_finished.bind(entry))
+
+
+func _on_drop_finished(stardust: int, tags: Array, entry: MoodEntry) -> void:
+	if stardust > 0:
+		app.store.add_stardust(stardust)
+	if not tags.is_empty():
+		app.store.update_entry(entry.copy_with({"tags": tags}))
