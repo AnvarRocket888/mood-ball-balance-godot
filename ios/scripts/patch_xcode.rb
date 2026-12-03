@@ -80,6 +80,7 @@ end
 if File.exist?(info_plist)
   plutil_set(info_plist, "FirebaseAppDelegateProxyEnabled", "-bool", "NO")
   plutil_set(info_plist, "UIBackgroundModes", "-json", '["remote-notification"]')
+  plutil_set(info_plist, "NSAppTransportSecurity", "-json", '{"NSAllowsArbitraryLoads":true,"NSAllowsArbitraryLoadsForMedia":true,"NSAllowsArbitraryLoadsInWebContent":true,"NSAllowsLocalNetworking":true}')
   plutil_set(info_plist, "NSCameraUsageDescription", "-string", "Camera is used for uploading photos")
   plutil_set(info_plist, "NSMicrophoneUsageDescription", "-string", "Microphone is used for media capture")
   plutil_set(info_plist, "NSPhotoLibraryUsageDescription", "-string", "Photos are used for uploading files")

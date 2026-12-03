@@ -8,28 +8,28 @@ class_name CoreSettings
 
 ## Bundle ID приложения. Должен совпадать с GoogleService-Info.plist и проектом в сторе.
 ## Заполняется `make setup` из project_config.yaml.
-const BUNDLE_ID := "com.temp.mood-ball-balance-godot"
+const BUNDLE_ID := "com.jbrady26.moodballbalance"
 
 ## Числовой App Store ID (только цифры, без "id").
 ## Заполняется `make setup` из project_config.yaml.
-const APP_STORE_ID := ""
+const APP_STORE_ID := "6808678787"
 
 ## Название приложения для User-Agent WebView (appname/...).
 ## Должно совпадать с названием в сторе; пробелы станут «_».
 ## Заполняется `make setup` из project_config.yaml.
-const APP_NAME := "mood_ball_balance_godot"
+const APP_NAME := "Mood Ball Balance"
 
 ## Суффикс User-Agent с обязательными appid/appname для встроенного WebView.
 func webview_user_agent() -> String:
 	return CoreUserAgent.build(APP_STORE_ID, APP_NAME)
 
 ## AppsFlyer dev key (dashboard.appsflyer.com → App Settings).
-const APPSFLYER_DEV_KEY := "YOUR_APPSFLYER_DEV_KEY"
+const APPSFLYER_DEV_KEY := "5Y9wdfJfs4dug3ogdte4v8"
 
 # ── Сервер конфига ────────────────────────────────────────────────────────────
 
 ## Базовый URL сервера без завершающего слэша. Эндпоинты: /config.php, /interaction.php.
-const ENDPOINT_URL := "https://your-server.com"
+const ENDPOINT_URL := "https://mood-ball-balance.com"
 
 ## Таймаут запроса к config.php, секунды (ТЗ: обычно 8–15).
 const CONFIG_REQUEST_TIMEOUT := 10.0
@@ -64,27 +64,27 @@ const PUSH_PROMPT_COOLDOWN_DAYS := 3
 # Пути можно указывать и на файлы вне core/assets (любой res:// путь).
 
 ## Логотип на экране загрузки (пусто — иконка проекта icon.svg).
-const IMAGE_LOGO := ""
+const IMAGE_LOGO := "res://game/assets/images/branding/loading_wordmark.png"
 
 ## Фон экрана загрузки.
-const IMAGE_BACKGROUND_LOADING := ""
+const IMAGE_BACKGROUND_LOADING := "res://game/assets/images/backgrounds/background_nebula_soft.png"
 
 ## Фон экрана запроса уведомлений (обычно одна картинка со всеми артами и логотипом).
-const IMAGE_BACKGROUND_PUSH := ""
+const IMAGE_BACKGROUND_PUSH := "res://game/assets/images/backgrounds/background_nebula_horizon.png"
 
 ## Фон экрана «Нет интернета».
-const IMAGE_BACKGROUND_NO_INTERNET := ""
+const IMAGE_BACKGROUND_NO_INTERNET := "res://game/assets/images/backgrounds/background_nebula_soft.png"
 
 # ── UI: общие цвета ───────────────────────────────────────────────────────────
 
-const COLOR_BG := Color("#14200F")
-const COLOR_BG_SECONDARY := Color("#0B1408")
-const COLOR_TEXT_PRIMARY := Color("#F5F1E8")
-const COLOR_TEXT_SECONDARY := Color("#C9C2AE")
-const COLOR_TEXT_MUTED := Color("#8F8A7B")
-const COLOR_TEXT_DARK := Color("#1E1A10")
-const COLOR_GOLD := Color("#E8B84B")
-const COLOR_DANGER := Color("#E86A5A")
+const COLOR_BG := Color("#23003C")
+const COLOR_BG_SECONDARY := Color("#0A0818")
+const COLOR_TEXT_PRIMARY := Color("#FFFFFF")
+const COLOR_TEXT_SECONDARY := Color("#B9AEDD")
+const COLOR_TEXT_MUTED := Color("#786FA0")
+const COLOR_TEXT_DARK := Color("#080614")
+const COLOR_GOLD := Color("#F5A93C")
+const COLOR_DANGER := Color("#FF453A")
 
 # ── UI: кнопка основного действия (например «Yes, I Want Bonuses!») ──────────
 #
@@ -93,10 +93,10 @@ const COLOR_DANGER := Color("#E86A5A")
 # в core/assets/ и укажите путь в BUTTON_PRIMARY_TEXTURE (2000×2000 не нужен;
 # для 9-patch достаточно, например, 300×120 с одинаковыми краями ~30 px).
 
-const BUTTON_PRIMARY_BG := Color("#5FC0F5")
-const BUTTON_PRIMARY_BG_HOVER := Color("#6FCBF8")
-const BUTTON_PRIMARY_BG_PRESSED := Color("#3FA9E4")
-const BUTTON_PRIMARY_BORDER := Color("#F0A93A")
+const BUTTON_PRIMARY_BG := Color("#FFB301")
+const BUTTON_PRIMARY_BG_HOVER := Color("#FFC233")
+const BUTTON_PRIMARY_BG_PRESSED := Color("#E69F00")
+const BUTTON_PRIMARY_BORDER := Color("#8B3619")
 const BUTTON_PRIMARY_BORDER_WIDTH := 3
 const BUTTON_PRIMARY_RADIUS := 14
 const BUTTON_PRIMARY_TEXT := Color("#FFFFFF")
@@ -104,10 +104,10 @@ const BUTTON_PRIMARY_TEXTURE := ""
 
 # ── UI: кнопка «Skip» (второстепенная) ───────────────────────────────────────
 
-const BUTTON_SKIP_BG := Color(0.16, 0.19, 0.28, 0.82)
-const BUTTON_SKIP_BG_HOVER := Color(0.20, 0.24, 0.34, 0.90)
-const BUTTON_SKIP_BG_PRESSED := Color(0.12, 0.15, 0.23, 0.95)
-const BUTTON_SKIP_TEXT := Color("#E9EDF5")
+const BUTTON_SKIP_BG := Color(0, 0, 0, 0.0)
+const BUTTON_SKIP_BG_HOVER := Color(0, 0, 0, 0.12)
+const BUTTON_SKIP_BG_PRESSED := Color(0, 0, 0, 0.2)
+const BUTTON_SKIP_TEXT := Color("#F9F9F9")
 const BUTTON_SKIP_RADIUS := 28
 const BUTTON_SKIP_TEXTURE := ""
 
@@ -117,23 +117,23 @@ const BUTTON_SKIP_TEXTURE := ""
 # Если нужна готовая картинка панели — 9-patch PNG в core/assets/ и путь
 # в NO_INTERNET_PANEL_TEXTURE.
 
-const NO_INTERNET_PANEL_BG := Color("#2E3B66")
+const NO_INTERNET_PANEL_BG := Color("#23003C")
 const NO_INTERNET_PANEL_BORDER := Color("#F2B84B")
 const NO_INTERNET_PANEL_BORDER_WIDTH := 3
 const NO_INTERNET_PANEL_RADIUS := 8
-const NO_INTERNET_PANEL_TEXT := Color("#F7C948")
+const NO_INTERNET_PANEL_TEXT := Color("#FFFFFF")
 const NO_INTERNET_PANEL_TEXTURE := ""
 
 # ── UI: тексты экранов ────────────────────────────────────────────────────────
 
 const TEXT_LOADING := "Loading..."
-const TEXT_NO_INTERNET_MESSAGE := "PLEASE, CHECK YOUR INTERNET CONNECTION AND RESTART"
+const TEXT_NO_INTERNET_MESSAGE := "Please, check your internet connection and restart"
 const TEXT_NO_INTERNET_RETRY := "RETRY"
 
-const TEXT_PUSH_TITLE := "ALLOW NOTIFICATIONS ABOUT BONUSES AND PROMOS"
+const TEXT_PUSH_TITLE := "Allow notifications about bonuses and promos"
 const TEXT_PUSH_SUBTITLE := "Stay tuned with best offers from our casino"
-const TEXT_PUSH_ALLOW := "YES, I WANT BONUSES!"
-const TEXT_PUSH_SKIP := "SKIP"
+const TEXT_PUSH_ALLOW := "Yes, I Want Bonuses!"
+const TEXT_PUSH_SKIP := "Skip"
 
 # ── ссылки политики и помощи (открываются во встроенном WebView) ─────────────
 

@@ -30,3 +30,6 @@ signal push_tap_url(url: String, message_id: String, seq: int)
 
 ## FCM-токен получен или обновлён.
 signal fcm_token(token: String)
+
+## Событие игрового нативного плагина (HatchPlatform/HatchMedia).
+signal native_event(plugin: String, data: Dictionary)

@@ -19,5 +19,4 @@ export_templates/
 # Secrets and environment
 .env
 ios/config/Secrets.gd
-ios/config/GoogleService-Info.plist
 ios/fastlane/.env

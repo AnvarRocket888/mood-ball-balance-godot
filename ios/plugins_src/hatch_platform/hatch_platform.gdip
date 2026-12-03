@@ -1,0 +1,15 @@
+[config]
+name="HatchPlatform"
+binary="hatch_platform.xcframework"
+
+initialization="hatch_platform_init"
+deinitialization="hatch_platform_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["UIKit.framework"]
+
+capabilities=[]
+
+files=[]

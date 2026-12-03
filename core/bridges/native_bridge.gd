@@ -43,6 +43,21 @@ func _take_events(plugin_name: String) -> Array:
 	log.warn("bridge", plugin_name + ".take_events: bad payload")
 	return []
 
+
+# ── Универсальный мост (игровые плагины) ──────────────────────────────────────
+
+func plugin_available(plugin_name: String) -> bool:
+	return _singleton(plugin_name) != null
+
+func call_native(plugin_name: String, method: String, args: Array = []) -> Variant:
+	var singleton := _singleton(plugin_name)
+	if singleton == null or not singleton.has_method(method):
+		return null
+	return singleton.callv(method, args)
+
+func plugin_take_events(plugin_name: String) -> Array:
+	return _take_events(plugin_name)
+
 # ── AppsFlyer ─────────────────────────────────────────────────────────────────
 
 func appsflyer_available() -> bool:

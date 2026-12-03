@@ -120,6 +120,10 @@ func close_webview() -> void:
 		return
 	native.webview_close()
 
+## Вызов метода игрового нативного плагина. Нет плагина — null.
+func call_native(plugin_name: String, method: String, args: Array = []) -> Variant:
+	return native.call_native(plugin_name, method, args)
+
 # ── Внутреннее ────────────────────────────────────────────────────────────────
 
 func _connect_signals() -> void:
@@ -132,7 +136,7 @@ func _connect_signals() -> void:
 
 func _log_native_plugins() -> void:
 	var names: Array[String] = []
-	for plugin_name in ["HatchAppsFlyer", "HatchWebView", "HatchPush", "HatchFCM"]:
+	for plugin_name in ["HatchAppsFlyer", "HatchWebView", "HatchPush", "HatchFCM", "HatchPlatform", "HatchMedia"]:
 		if Engine.has_singleton(plugin_name):
 			names.append(plugin_name)
 	log.info("core", "native plugins: " + (", ".join(names) if not names.is_empty() else "none"))
@@ -188,6 +192,13 @@ func _poll_native_events() -> void:
 				_sync_token_background()
 			elif token != _last_fcm_token:
 				_on_fcm_token_refresh(token)
+
+	for plugin_name in ["HatchMedia", "HatchPlatform"]:
+		if not native.plugin_available(plugin_name):
+			continue
+		for event in native.plugin_take_events(plugin_name):
+			if event is Dictionary:
+				signals.native_event.emit(plugin_name, event)
 
 	# В web-режиме WebView нельзя закрыть: если он всё же пропал (системный
 	# жест, вызов close), открываем его заново. Фантик при этом не показываем.
