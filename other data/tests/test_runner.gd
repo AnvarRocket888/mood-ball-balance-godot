@@ -23,8 +23,8 @@ func _initialize() -> void:
 	files.sort()
 
 	for path in files:
-		var script: Script = load(path)
-		if script == null:
+		var script = load(path)
+		if not (script is GDScript) or not script.can_instantiate():
 			_fail("cannot load " + path)
 			continue
 		var instance = script.new()
