@@ -1,0 +1,19 @@
+extends RefCounted
+
+
+func run(t) -> void:
+	var app = load("res://game/scenes/app.tscn").instantiate()
+	t.root.add_child(app)
+	if app.tab_count() == 0:
+		app._ready()
+	t.ok(app.has_method("push"), "app push")
+	t.eq(app.tab_count(), 4, "four tabs")
+	var before: int = app.tabs[0].stack_size()
+	app.push(0, load("res://game/scenes/tabs/wave.tscn"))
+	t.eq(app.tabs[0].stack_size(), before + 1, "pushed tab 0")
+	t.eq(app.tabs[1].stack_size(), 1, "tab 1 untouched")
+	app.pop(0)
+	t.eq(app.tabs[0].stack_size(), before, "popped")
+	app.set_tab(2)
+	t.eq(app.current_tab, 2, "tab switched")
+	app.queue_free()

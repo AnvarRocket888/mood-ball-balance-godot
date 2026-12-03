@@ -1,0 +1,144 @@
+class_name GameApp
+extends Control
+
+## Корень игры: состояние, 4 вкладки, навигация, диалоги.
+## Кор вызывает только этот узел; нативные синглтоны — через HatchCore.
+
+const TAB_SCENES := [
+	"res://game/scenes/tabs/now.tscn",
+	"res://game/scenes/tabs/wave.tscn",
+	"res://game/scenes/tabs/retrospective.tscn",
+	"res://game/scenes/tabs/cosmos.tscn",
+]
+
+var store: MoodStore
+var tabs: Array[TabView] = []
+var current_tab := 0
+
+var _bar: AppTabBar
+var _dialog: AppDialog
+var _toast_layer: Control
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = AppTheme.build()
+
+	var background := ColorRect.new()
+	background.color = AppColors.BACKGROUND
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layout.add_theme_constant_override("separation", 0)
+	add_child(layout)
+
+	var host := Control.new()
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(host)
+
+	_bar = load("res://game/scenes/components/tab_bar.tscn").instantiate()
+	_bar.setup([AppStrings.TAB_NOW, AppStrings.TAB_WAVE, AppStrings.TAB_RETROSPECTIVE, AppStrings.TAB_COSMOS])
+	_bar.tab_selected.connect(set_tab)
+	layout.add_child(_bar)
+
+	store = MoodStore.new()
+	store.name = "MoodStore"
+	add_child(store)
+	store.load()
+
+	for i in TAB_SCENES.size():
+		var view := TabView.new()
+		view.name = "Tab%d" % i
+		host.add_child(view)
+		view.setup(self, load(TAB_SCENES[i]))
+		view.visible = i == 0
+		tabs.append(view)
+
+	_toast_layer = Control.new()
+	_toast_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_toast_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_toast_layer)
+
+	_dialog = load("res://game/scenes/components/app_dialog.tscn").instantiate()
+	add_child(_dialog)
+
+
+func tab_count() -> int:
+	return tabs.size()
+
+
+func set_tab(index: int) -> void:
+	if index < 0 or index >= tabs.size():
+		return
+	current_tab = index
+	for i in tabs.size():
+		tabs[i].visible = i == index
+	if _bar != null and _bar._current != index:
+		_bar.select(index)
+
+
+func push(tab_index: int, scene: PackedScene, params: Dictionary = {}) -> Control:
+	if tab_index < 0 or tab_index >= tabs.size():
+		return null
+	set_tab(tab_index)
+	return tabs[tab_index].push(scene, params)
+
+
+func pop(tab_index: int) -> void:
+	if tab_index >= 0 and tab_index < tabs.size():
+		tabs[tab_index].pop()
+
+
+func toast(text: String) -> void:
+	if _toast_layer == null:
+		return
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	label.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	label.position.y = -UiScale.px(80)
+	label.custom_minimum_size = Vector2(UiScale.px(320), 0)
+	_toast_layer.add_child(label)
+	var tween := create_tween()
+	tween.tween_interval(1.6)
+	tween.tween_property(label, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(label.queue_free)
+
+
+func confirm(title: String, message: String, confirm_text: String, on_confirm: Callable, destructive := false) -> void:
+	if _dialog == null:
+		return
+	_dialog.confirm(title, message, confirm_text, on_confirm, destructive)
+
+
+func clipboard_set(text: String) -> void:
+	var core := get_node_or_null("/root/HatchCore")
+	if core != null and core.has_method("call_native"):
+		core.call_native("HatchPlatform", "set_clipboard", [text])
+
+
+func clipboard_get() -> String:
+	var core := get_node_or_null("/root/HatchCore")
+	if core != null and core.has_method("call_native"):
+		var value = core.call_native("HatchPlatform", "get_clipboard", [])
+		return "" if value == null else str(value)
+	return ""
+
+
+func safe_area() -> Dictionary:
+	var rect := DisplayServer.get_display_safe_area()
+	if rect.size.x == 0 and rect.size.y == 0:
+		return {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+	var screen := DisplayServer.screen_get_size()
+	return {
+		"top": float(rect.position.y),
+		"left": float(rect.position.x),
+		"right": float(screen.x - rect.end.x),
+		"bottom": float(screen.y - rect.end.y),
+	}

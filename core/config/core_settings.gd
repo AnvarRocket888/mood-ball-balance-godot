@@ -144,4 +144,4 @@ const URL_HELP := "https://your-server.com/help"
 
 ## Сцена игры, которая показывается в режиме «игра» (в этом репозитории — фантик).
 ## При переносе кора укажите сцену вашей игры.
-const GAME_SCENE := "res://game/scenes/fake_game.tscn"
+const GAME_SCENE := "res://game/scenes/app.tscn"
