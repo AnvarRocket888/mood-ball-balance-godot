@@ -9,6 +9,7 @@ func setup(app_ref: GameApp, _params: Dictionary = {}) -> void:
 	app = app_ref
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	app.day_changed.connect(_refresh)
 	for signal_name in ["entries_changed", "wallet_changed", "shop_changed", "quests_changed", "atlas_changed"]:
 		app.store.connect(signal_name, _refresh)
 	_refresh()

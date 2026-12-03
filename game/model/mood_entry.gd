@@ -55,8 +55,8 @@ static func from_dict(d: Dictionary) -> MoodEntry:
 	var e := MoodEntry.new()
 	e.id = str(d.get("id", ""))
 	e.emotion = str(d.get("emotion", "joy"))
-	e.intensity = float(d.get("intensity", 0.0))
-	e.timestamp = str(d.get("timestamp", "1970-01-01T00:00:00"))
+	e.intensity = _to_float(d.get("intensity"))
+	e.timestamp = _safe_timestamp(d.get("timestamp"))
 	e.note = _string_or_empty(d.get("note"))
 	e.photo_path = _string_or_empty(d.get("photoPath"))
 	e.voice_note_path = _string_or_empty(d.get("voiceNotePath"))
@@ -65,6 +65,32 @@ static func from_dict(d: Dictionary) -> MoodEntry:
 		for tag in raw_tags:
 			e.tags.append(str(tag))
 	return e
+
+
+static func is_valid_dict(d) -> bool:
+	if not (d is Dictionary):
+		return false
+	if not (d.get("id") is String) or str(d.get("id", "")).is_empty():
+		return false
+	if not Emotion.NAMES.has(str(d.get("emotion", ""))):
+		return false
+	if not (d.get("intensity") is int or d.get("intensity") is float):
+		return false
+	return DateUtils.is_valid_iso(d.get("timestamp"))
+
+
+static func _to_float(value) -> float:
+	if value is int or value is float:
+		return float(value)
+	if value is String and str(value).is_valid_float():
+		return float(value)
+	return 0.0
+
+
+static func _safe_timestamp(value) -> String:
+	if DateUtils.is_valid_iso(value):
+		return str(value)
+	return "1970-01-01T00:00:00"
 
 
 static func _string_or_empty(value) -> String:

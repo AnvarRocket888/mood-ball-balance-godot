@@ -28,9 +28,12 @@ static func save_file(path: String, data: Dictionary) -> bool:
 	file.close()
 
 	var abs_path := ProjectSettings.globalize_path(path)
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(abs_path)
 	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), abs_path)
+	if err != OK:
+		# Платформа не перезаписала существующий файл — только тогда удаляем.
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(abs_path)
+		err = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), abs_path)
 	return err == OK
 
 

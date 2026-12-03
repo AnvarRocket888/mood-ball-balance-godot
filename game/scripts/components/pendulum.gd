@@ -44,6 +44,11 @@ func setup(entries: Array, aura: Variant, glow: Variant) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_dragging = false
+		_active_emotion = ""
+		_angle_velocity = 0.0
+		queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -132,8 +137,7 @@ func _max_radius() -> float:
 
 func _intensity_fraction(radius: float) -> float:
 	var max_radius := _max_radius()
-	var min_radius := max_radius * 0.16
-	return clampf((radius - min_radius) / (max_radius - min_radius), 0.0, 1.0)
+	return PendulumModel.fraction_radius(radius, max_radius, max_radius * 0.16)
 
 
 func _draw() -> void:
@@ -145,7 +149,7 @@ func _draw() -> void:
 	var ball := pivot + Vector2(sin(_angle) * _radius, cos(_angle) * _radius)
 	var fraction := _intensity_fraction(_radius)
 
-	draw_arc(pivot, max_radius, PI, TAU, 72, Color(AppColors.BORDER, 0.6), 2.0)
+	draw_arc(pivot, max_radius, 0.0, PI, 72, Color(AppColors.BORDER, 0.6), 2.0)
 	draw_rect(Rect2(pivot - Vector2(UiScale.px(23), UiScale.px(4)), Vector2(UiScale.px(46), UiScale.px(8))), AppColors.SURFACE_ELEVATED)
 	var base_color: Color = string_color if string_color != null else AppColors.TEXT_TERTIARY
 	var active_color := Emotion.color(_active_emotion) if _active_emotion != "" else base_color

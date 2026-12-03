@@ -48,6 +48,17 @@ func run(t) -> void:
 			t.eq(entry.note, "Godot version", "godot wins conflict")
 	t.eq(merged.stardust_balance, 999, "wallet max")
 
+	var stringly := MoodStore.new()
+	stringly.memory_only = true
+	stringly.reset()
+	var string_raw = raw.duplicate()
+	string_raw["flutter.settings_sound_enabled"] = "0"
+	string_raw["flutter.settings_haptics_enabled"] = "1"
+	var string_result := LegacyMigration.migrate(string_raw, stringly)
+	t.eq(string_result.errors.size(), 0, "string bools no errors")
+	t.eq(stringly.sound_enabled, false, "string 0 is false")
+	t.eq(stringly.haptics_enabled, true, "string 1 is true")
+
 	var broken := MoodStore.new()
 	broken.memory_only = true
 	broken.reset()
@@ -57,4 +68,5 @@ func run(t) -> void:
 
 	s.free()
 	merged.free()
+	stringly.free()
 	broken.free()

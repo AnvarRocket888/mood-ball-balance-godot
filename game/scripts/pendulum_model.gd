@@ -11,10 +11,16 @@ static func angle_deg(center: Vector2, point: Vector2) -> float:
 	return rad_to_deg(clampf(atan2(dx, dy), -PI / 2.0, PI / 2.0))
 
 
-static func fraction(center: Vector2, point: Vector2, radius: float) -> float:
-	if radius <= 0.0:
+static func fraction(center: Vector2, point: Vector2, radius: float, min_radius: float = 0.0) -> float:
+	if radius <= min_radius:
 		return 0.0
-	return clampf(center.distance_to(point) / radius, 0.0, 1.0)
+	return clampf((center.distance_to(point) - min_radius) / (radius - min_radius), 0.0, 1.0)
+
+
+static func fraction_radius(value: float, radius: float, min_radius: float = 0.0) -> float:
+	if radius <= min_radius:
+		return 0.0
+	return clampf((value - min_radius) / (radius - min_radius), 0.0, 1.0)
 
 
 static func is_commit(fraction_value: float) -> bool:

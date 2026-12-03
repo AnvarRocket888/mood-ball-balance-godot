@@ -22,6 +22,14 @@ func run(t) -> void:
 	t.eq(WaveModel.filter([a, b], "joy").size(), 1, "filter joy")
 	t.eq(WaveModel.filter([a, b], "").size(), 2, "filter all")
 
+	var sample := MoodEntry.create("joy", 0.6, DateUtils.parse_iso("2026-12-03T09:00:00"))
+	sample.note = "row note"
+	var row = EntryRow.new()
+	t.root.add_child(row)
+	row.setup(sample)
+	t.eq(row.title_text(), "Joy · Moderate", "row title")
+	row.queue_free()
+
 	for path in [
 		"res://game/scenes/tabs/wave.tscn",
 		"res://game/scenes/screens/history.tscn",

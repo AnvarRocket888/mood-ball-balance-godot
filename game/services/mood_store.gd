@@ -31,10 +31,19 @@ func load() -> void:
 	if data.is_empty():
 		_reset_fields()
 		return
+	var raw_entries = data.get("entries", [])
+	if not (raw_entries is Array) or not (data.get("shop_selected", {}) is Dictionary):
+		Storage.quarantine(data_path)
+		_reset_fields()
+		return
+	for item in raw_entries:
+		if not MoodEntry.is_valid_dict(item):
+			Storage.quarantine(data_path)
+			_reset_fields()
+			return
 	_reset_fields()
-	for item in data.get("entries", []):
-		if item is Dictionary:
-			entries.append(MoodEntry.from_dict(item))
+	for item in raw_entries:
+		entries.append(MoodEntry.from_dict(item))
 	sort_entries()
 	stardust_balance = int(data.get("stardust_balance", 0))
 	stardust_total_earned = int(data.get("stardust_total_earned", 0))

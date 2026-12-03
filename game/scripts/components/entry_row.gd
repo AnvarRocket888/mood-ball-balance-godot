@@ -2,6 +2,10 @@ class_name EntryRow
 extends Button
 
 var entry: MoodEntry
+var _dot: ColorRect
+var _title: Label
+var _note: Label
+var _time: Label
 
 
 func _ready() -> void:
@@ -12,9 +16,13 @@ func _ready() -> void:
 
 func setup(value: MoodEntry) -> void:
 	entry = value
-	if get_child_count() == 0:
+	if _title == null:
 		_build()
 	_fill()
+
+
+func title_text() -> String:
+	return _title.text if _title != null else ""
 
 
 func _build() -> void:
@@ -24,43 +32,35 @@ func _build() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 
-	var dot := ColorRect.new()
-	dot.custom_minimum_size = Vector2(UiScale.px(12), UiScale.px(12))
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.name = "Dot"
-	row.add_child(dot)
+	_dot = ColorRect.new()
+	_dot.custom_minimum_size = Vector2(UiScale.px(12), UiScale.px(12))
+	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_dot)
 
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(column)
-	var title := Label.new()
-	title.name = "Title"
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_BODY)
-	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
-	column.add_child(title)
-	var note := Label.new()
-	note.name = "Note"
-	note.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	note.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
-	note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	column.add_child(note)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_BODY)
+	_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	column.add_child(_title)
+	_note = Label.new()
+	_note.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_note.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	column.add_child(_note)
 
-	var time := Label.new()
-	time.name = "Time"
-	time.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	time.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
-	row.add_child(time)
+	_time = Label.new()
+	_time.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_time.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	row.add_child(_time)
 	var chevron := IconLabel.new()
 	chevron.setup(Icons.CHEVRON_FORWARD, AppTextStyles.SIZE_CAPTION, AppColors.TEXT_TERTIARY)
 	row.add_child(chevron)
 
 
 func _fill() -> void:
-	var dot: ColorRect = get_node("HBoxContainer/Dot")
-	dot.color = Emotion.color(entry.emotion)
-	var title: Label = get_node("HBoxContainer/VBoxContainer/Title")
-	title.text = "%s · %s" % [Emotion.label(entry.emotion), entry.intensity_bucket().capitalize()]
-	var note: Label = get_node("HBoxContainer/VBoxContainer/Note")
-	note.text = entry.note
-	var time: Label = get_node("HBoxContainer/Time")
-	time.text = DateUtils.friendly_time(DateUtils.parse_iso(entry.timestamp))
+	_dot.color = Emotion.color(entry.emotion)
+	_title.text = "%s · %s" % [Emotion.label(entry.emotion), entry.intensity_bucket().capitalize()]
+	_note.text = entry.note
+	_time.text = DateUtils.friendly_time(DateUtils.parse_iso(entry.timestamp))

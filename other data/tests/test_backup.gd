@@ -15,6 +15,8 @@ func run(t) -> void:
 	t.ok(not bad.ok, "rejects bad json")
 	t.ok(not BackupService.parse("[]").ok, "rejects non-object")
 	t.ok(not BackupService.parse("{\"entries\": 3}").ok, "rejects bad entries")
+	t.ok(not BackupService.parse("{\"entries\": [], \"selectedItems\": null}").ok, "rejects null selectedItems")
+	t.ok(not BackupService.parse("{\"entries\": [], \"stardustBalance\": \"x\"}").ok, "rejects bad balance")
 
 	var good := BackupService.parse(FileAccess.get_file_as_string("res://tests/fixtures/flutter_backup.json"))
 	t.ok(good.ok, "accepts flutter backup")
@@ -27,7 +29,18 @@ func run(t) -> void:
 	t.eq(s.shop_selected["ballAura"], "aura_aurora", "selected")
 	t.ok(BackupService.export_text(s).contains("\"photoPath\""), "export camelCase")
 
+	s.quests_claimed.append("q")
+	s.atlas_unlocked.append("quiet_anchor")
+	var moments_dir := "user://moments"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(moments_dir))
+	var media := FileAccess.open("user://moments/test_clear.jpg", FileAccess.WRITE)
+	media.store_string("x")
+	media.close()
+	s.entries[0].photo_path = "user://moments/test_clear.jpg"
 	BackupService.clear(s)
+	t.ok(not FileAccess.file_exists("user://moments/test_clear.jpg"), "clear deletes media")
+	t.eq(s.quests_claimed.size(), 0, "clear quests")
+	t.eq(s.atlas_unlocked.size(), 0, "clear atlas")
 	t.eq(s.entries.size(), 0, "cleared entries")
 	t.eq(s.stardust_balance, 0, "cleared balance")
 	t.eq(s.shop_selected["ballAura"], "aura_classic", "defaults restored")

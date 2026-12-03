@@ -84,9 +84,9 @@ static func migrate(raw: Dictionary, store: MoodStore) -> Dictionary:
 
 	if not had_data:
 		if raw.has(PREFIX + "settings_sound_enabled"):
-			store.sound_enabled = bool(raw[PREFIX + "settings_sound_enabled"])
+			store.sound_enabled = _as_bool(raw[PREFIX + "settings_sound_enabled"], true)
 		if raw.has(PREFIX + "settings_haptics_enabled"):
-			store.haptics_enabled = bool(raw[PREFIX + "settings_haptics_enabled"])
+			store.haptics_enabled = _as_bool(raw[PREFIX + "settings_haptics_enabled"], true)
 
 	store.entries_changed.emit()
 	store.wallet_changed.emit()
@@ -95,6 +95,20 @@ static func migrate(raw: Dictionary, store: MoodStore) -> Dictionary:
 	store.atlas_changed.emit()
 	store.settings_changed.emit()
 	return {"migrated": migrated, "skipped": skipped, "errors": errors}
+
+
+static func _as_bool(value, fallback: bool) -> bool:
+	if value is bool:
+		return value
+	if value is int or value is float:
+		return float(value) != 0.0
+	if value is String:
+		var text := str(value).strip_edges().to_lower()
+		if text in ["0", "false", "", "no"]:
+			return false
+		if text in ["1", "true", "yes"]:
+			return true
+	return fallback
 
 
 static func _array(value) -> Array:

@@ -13,6 +13,7 @@ func setup(app_ref: GameApp, _params: Dictionary = {}) -> void:
 	app = app_ref
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	app.day_changed.connect(_refresh)
 	app.store.entries_changed.connect(_refresh)
 	app.store.wallet_changed.connect(_refresh)
 	app.store.shop_changed.connect(_refresh)

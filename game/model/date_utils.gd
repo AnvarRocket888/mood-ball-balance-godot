@@ -28,6 +28,10 @@ static func parse_iso(iso: String) -> Dictionary:
 
 	var date_bits := date_part.split("-")
 	var time_bits := time_part.split(":")
+	if date_bits.size() < 3:
+		date_bits = ["1970", "01", "01"]
+	if time_bits.size() < 2:
+		time_bits = ["00", "00", "00"]
 	var second := 0
 	if time_bits.size() > 2:
 		second = int(time_bits[2].split(".")[0])
@@ -40,6 +44,14 @@ static func parse_iso(iso: String) -> Dictionary:
 		"minute": int(time_bits[1]),
 		"second": second,
 	}
+
+
+static func is_valid_iso(value) -> bool:
+	if not (value is String) or str(value).strip_edges().length() < 10:
+		return false
+	var text := str(value).strip_edges()
+	var date_bits := text.substr(0, 10).split("-")
+	return date_bits.size() == 3 and int(date_bits[0]) > 0
 
 
 static func to_iso(d: Dictionary) -> String:

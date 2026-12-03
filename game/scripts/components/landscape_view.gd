@@ -1,7 +1,7 @@
 class_name LandscapeView
 extends Control
 
-var palette: Array[Color] = AppColors.LANDSCAPE_CLASSIC
+var palette: Array = AppColors.LANDSCAPE_CLASSIC
 var values: Array = []
 
 

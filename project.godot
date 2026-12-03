@@ -10,11 +10,13 @@ config_version=5
 
 [application]
 
-config/name="mood_ball_balance_godot"
+config/name="Mood Ball Balance"
 config/description="iOS core for Godot games: AppsFlyer + Firebase push + config mode (web/game) + custom WebView."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://Icon.png"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.137255, 0, 0.235294, 1)
 
 [autoload]
 

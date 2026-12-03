@@ -7,6 +7,8 @@ func run(t) -> void:
 	if app.tab_count() == 0:
 		app._ready()
 	t.ok(app.has_method("push"), "app push")
+	t.ok(app.has_signal("day_changed"), "day_changed signal")
+	t.ok(app.has_method("safe_area"), "safe area")
 	t.eq(app.tab_count(), 4, "four tabs")
 	var before: int = app.tabs[0].stack_size()
 	app.push(0, load("res://game/scenes/tabs/wave.tscn"))

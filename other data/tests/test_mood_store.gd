@@ -60,6 +60,24 @@ func run(t) -> void:
 	t.eq(loaded.atlas_unlocked.size(), 1, "loaded atlas")
 
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({
+		"version": 1,
+		"entries": [{"id": "bad", "emotion": "joy", "intensity": null, "timestamp": null}],
+		"shop_selected": [],
+	}))
+	f.close()
+	var bad_types := MoodStore.new()
+	bad_types.data_path = PATH
+	bad_types.memory_only = true
+	bad_types.load()
+	t.eq(bad_types.entries.size(), 0, "bad types entries empty")
+	bad_types.memory_only = false
+	bad_types.save()
+	var after: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	t.ok(after.has("entries"), "save keeps store schema")
+	bad_types.free()
+	_cleanup()
+	f = FileAccess.open(PATH, FileAccess.WRITE)
 	f.store_string("{broken")
 	f.close()
 	var broken := MoodStore.new()

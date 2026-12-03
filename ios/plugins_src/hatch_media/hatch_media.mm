@@ -22,6 +22,8 @@ AVAudioRecorder *g_recorder = nil;
 AVAudioPlayer *g_player = nil;
 NSString *g_record_path = nil;
 id g_picker_delegate = nil;
+id g_interruption_observer = nil;
+id g_background_observer = nil;
 
 UIViewController *top_view_controller() {
 	UIWindow *keyWindow = nil;
@@ -53,6 +55,46 @@ NSString *moments_dir() {
 
 void push_event(const std::string &type, std::vector<std::pair<std::string, std::string>> fields) {
 	g_media_events.push_json(hatch::make_event(type, fields));
+}
+
+void stop_observing_recording() {
+	if (g_interruption_observer) {
+		[[NSNotificationCenter defaultCenter] removeObserver:g_interruption_observer];
+		g_interruption_observer = nil;
+	}
+	if (g_background_observer) {
+		[[NSNotificationCenter defaultCenter] removeObserver:g_background_observer];
+		g_background_observer = nil;
+	}
+}
+
+void finish_recording() {
+	if (!g_recorder) {
+		return;
+	}
+	[g_recorder stop];
+	g_recorder = nil;
+	NSString *path = g_record_path;
+	g_record_path = nil;
+	stop_observing_recording();
+	if (path) {
+		push_event("recording_stopped", {
+			{"entry_id", std::string([g_entry_id ?: @"" UTF8String])},
+			{"path", std::string([path UTF8String])},
+		});
+	}
+}
+
+void observe_recording() {
+	stop_observing_recording();
+	g_interruption_observer = [[NSNotificationCenter defaultCenter]
+		addObserverForName:AVAudioSessionInterruptionNotification
+		object:nil queue:[NSOperationQueue mainQueue]
+		usingBlock:^(NSNotification *note) { finish_recording(); }];
+	g_background_observer = [[NSNotificationCenter defaultCenter]
+		addObserverForName:UIApplicationDidEnterBackgroundNotification
+		object:nil queue:[NSOperationQueue mainQueue]
+		usingBlock:^(NSNotification *note) { finish_recording(); }];
 }
 
 NSString *write_jpeg(UIImage *image, NSString *entry) {
@@ -185,6 +227,35 @@ public:
 					push_event("photo_denied", {{"entry_id", entry_text}, {"reason", "no_camera"}});
 					return;
 				}
+				AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+				if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
+					push_event("permission_denied", {{"entry_id", entry_text}, {"kind", "camera"}});
+					return;
+				}
+				if (status == AVAuthorizationStatusNotDetermined) {
+					[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+						hatch::run_on_main([entry_text, granted]() {
+							if (!granted) {
+								push_event("permission_denied", {{"entry_id", entry_text}, {"kind", "camera"}});
+								return;
+							}
+							UIViewController *presenter = top_view_controller();
+							if (!presenter) {
+								push_event("photo_denied", {{"entry_id", entry_text}, {"reason", "no_presenter"}});
+								return;
+							}
+							HatchMediaPicker *delegate = [[HatchMediaPicker alloc] init];
+							delegate.entryId = [NSString stringWithUTF8String:entry_text.c_str()];
+							delegate.fromCamera = YES;
+							g_picker_delegate = delegate;
+							UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+							picker.sourceType = UIImagePickerControllerSourceTypeCamera;
+							picker.delegate = delegate;
+							[presenter presentViewController:picker animated:YES completion:nil];
+						});
+					}];
+					return;
+				}
 				UIImagePickerController *picker = [[UIImagePickerController alloc] init];
 				picker.sourceType = UIImagePickerControllerSourceTypeCamera;
 				picker.delegate = delegate;
@@ -233,6 +304,7 @@ public:
 					push_event("recording_failed", {{"reason", "start"}});
 					return;
 				}
+				observe_recording();
 				push_event("recording_started", {{"entry_id", entry_text}});
 			});
 		}];
@@ -243,14 +315,11 @@ public:
 		if (!g_recorder) {
 			return String();
 		}
-		[g_recorder stop];
-		g_recorder = nil;
 		NSString *path = g_record_path;
-		g_record_path = nil;
+		finish_recording();
 		if (!path) {
 			return String();
 		}
-		push_event("recording_stopped", {{"entry_id", std::string([g_entry_id ?: @"" UTF8String])}, {"path", std::string([path UTF8String])}});
 		return hatch::to_godot(std::string(path.UTF8String));
 	}
 
@@ -305,5 +374,7 @@ void hatch_media_init() {
 }
 
 void hatch_media_deinit() {
+	stop_observing_recording();
+	finish_recording();
 	HATCH_UNREGISTER_SINGLETON(g_hatch_media);
 }

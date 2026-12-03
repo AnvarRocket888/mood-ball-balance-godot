@@ -9,6 +9,7 @@ func run(t) -> void:
 	t.nearly(PendulumModel.angle_deg(c, c + Vector2(100, 100)), 45.0, 0.01, "below")
 	t.nearly(PendulumModel.fraction(c, c + Vector2(0, -50), 200.0), 0.25, 0.001, "fraction")
 	t.nearly(PendulumModel.fraction(c, c + Vector2(0, -500), 200.0), 1.0, 0.001, "clamped")
+	t.nearly(PendulumModel.fraction(c, c + Vector2(0, -50), 200.0, 32.0), (50.0 - 32.0) / (200.0 - 32.0), 0.001, "min radius")
 	t.ok(not PendulumModel.is_commit(0.11), "below")
 	t.ok(PendulumModel.is_commit(0.12), "at threshold")
 	t.eq(PendulumModel.emotion_for(-11.25), "sadness", "sadness")

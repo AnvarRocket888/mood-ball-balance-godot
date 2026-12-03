@@ -1,6 +1,8 @@
 class_name GameApp
 extends Control
 
+signal day_changed
+
 ## Корень игры: состояние, 4 вкладки, навигация, диалоги.
 ## Кор вызывает только этот узел; нативные синглтоны — через HatchCore.
 
@@ -20,6 +22,7 @@ var current_tab := 0
 var _bar: AppTabBar
 var _dialog: AppDialog
 var _toast_layer: Control
+var _day_key := ""
 
 
 func _ready() -> void:
@@ -38,6 +41,7 @@ func _ready() -> void:
 
 	var host := Control.new()
 	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_safe_area(layout)
 	layout.add_child(host)
 
 	_bar = load("res://game/scenes/components/tab_bar.tscn").instantiate()
@@ -50,6 +54,7 @@ func _ready() -> void:
 	add_child(store)
 	store.load()
 	_migrate_legacy()
+	_day_key = DateUtils.day_key(Time.get_datetime_dict_from_system())
 	if DemoMode.ENABLED:
 		DemoDataService.seed(store)
 
@@ -80,6 +85,33 @@ func _ready() -> void:
 
 	_dialog = load("res://game/scenes/components/app_dialog.tscn").instantiate()
 	add_child(_dialog)
+
+
+func _process(_delta: float) -> void:
+	var key := DateUtils.day_key(Time.get_datetime_dict_from_system())
+	if key != _day_key:
+		_day_key = key
+		day_changed.emit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_refresh_day()
+
+
+func _refresh_day() -> void:
+	_day_key = DateUtils.day_key(Time.get_datetime_dict_from_system())
+	day_changed.emit()
+
+
+func _apply_safe_area(layout: Control) -> void:
+	var area := safe_area()
+	var screen_width := maxf(1.0, float(DisplayServer.screen_get_size().x))
+	var factor := 1080.0 / screen_width
+	layout.offset_top = float(area.top) * factor
+	layout.offset_bottom = -float(area.bottom) * factor
+	layout.offset_left = float(area.left) * factor
+	layout.offset_right = -float(area.right) * factor
 
 
 func tab_count() -> int:
@@ -152,7 +184,8 @@ func _migrate_legacy() -> void:
 		LegacyMigration.mark_done(store)
 		return
 	var result := LegacyMigration.migrate(json.data, store)
-	if not result.errors.is_empty():
+	var result_errors: Array = result.get("errors", []) if result is Dictionary else ["migration returned no result"]
+	if not result_errors.is_empty():
 		_write_legacy_dump(text)
 	store.save()
 	LegacyMigration.mark_done(store)
@@ -189,6 +222,13 @@ func clipboard_get() -> String:
 func safe_area() -> Dictionary:
 	var rect := DisplayServer.get_display_safe_area()
 	if rect.size.x == 0 and rect.size.y == 0:
+		var core := _core()
+		if core != null and core.has_method("call_native"):
+			var raw = core.call_native("HatchPlatform", "safe_area_insets", [])
+			if raw is String:
+				var parsed: Variant = JSON.parse_string(str(raw))
+				if parsed is Dictionary:
+					return parsed
 		return {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
 	var screen := DisplayServer.screen_get_size()
 	return {

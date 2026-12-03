@@ -47,9 +47,14 @@ public:
 				continue;
 			}
 			id value = [defaults objectForKey:key];
-			if ([NSJSONSerialization isValidJSONObject:value]) {
+			if (value == nil) {
+				continue;
+			}
+			// isValidJSONObject: требует контейнер верхнего уровня, поэтому
+			// проверяем значение внутри массива — иначе NSNumber/Bool теряют тип.
+			if ([NSJSONSerialization isValidJSONObject:@[value]]) {
 				out[key] = value;
-			} else if (value != nil) {
+			} else {
 				out[key] = [value description];
 			}
 		}

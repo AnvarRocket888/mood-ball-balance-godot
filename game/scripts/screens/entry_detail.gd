@@ -15,6 +15,8 @@ var _photo_menu: PopupMenu
 var _record_button: AppButton
 var _play_button: AppButton
 var _remove_voice: AppButton
+var _margin: MarginContainer
+var _pending_deletes: Array[String] = []
 
 
 func setup(app_ref: GameApp, params: Dictionary = {}) -> void:
@@ -39,7 +41,8 @@ func _build() -> void:
 	background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(background)
 
-	var margin := MarginContainer.new()
+	_margin = MarginContainer.new()
+	var margin := _margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", int(UiScale.px(16)))
 	margin.add_theme_constant_override("margin_right", int(UiScale.px(16)))
@@ -185,7 +188,8 @@ func _on_photo_action(id: int) -> void:
 		1:
 			app.media.pick_photo(entry.id, false)
 		2:
-			app.media.delete_file(_photo_path)
+			if not _photo_path.is_empty():
+				_pending_deletes.append(_photo_path)
 			_photo_path = ""
 			_refresh_photo()
 
@@ -197,7 +201,12 @@ func _on_photo_ready(entry_id: String, path: String) -> void:
 
 
 func _on_photo_failed(_entry_id: String, _reason: String) -> void:
-	app.toast(AppStrings.ENTRY_DETAIL_PHOTO_DENIED_MESSAGE)
+	app.confirm(
+		AppStrings.ENTRY_DETAIL_PHOTO_DENIED_TITLE,
+		AppStrings.ENTRY_DETAIL_PHOTO_DENIED_MESSAGE,
+		"Open Settings",
+		_open_app_settings,
+	)
 
 
 func _build_voice(body: VBoxContainer) -> void:
@@ -219,7 +228,8 @@ func _build_voice(body: VBoxContainer) -> void:
 	_remove_voice.setup(AppStrings.ENTRY_DETAIL_REMOVE_VOICE, "secondary")
 	_remove_voice.pressed.connect(func():
 		app.media.stop_voice()
-		app.media.delete_file(_voice_path)
+		if not _voice_path.is_empty():
+			_pending_deletes.append(_voice_path)
 		_voice_path = ""
 		_playing = false
 		_refresh_voice()
@@ -264,8 +274,36 @@ func _on_recording_ready(entry_id: String, path: String) -> void:
 
 func _on_recording_failed(_reason: String) -> void:
 	_recording = false
-	app.toast(AppStrings.ENTRY_DETAIL_MIC_DENIED_MESSAGE)
+	app.confirm(
+		AppStrings.ENTRY_DETAIL_MIC_DENIED_TITLE,
+		AppStrings.ENTRY_DETAIL_MIC_DENIED_MESSAGE,
+		"Open Settings",
+		_open_app_settings,
+	)
 	_refresh_voice()
+
+
+func _open_app_settings() -> void:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		var core = loop.root.get_node_or_null("HatchCore")
+		if core != null and core.has_method("call_native"):
+			core.call_native("HatchPlatform", "open_app_settings", [])
+
+
+func _process(_delta: float) -> void:
+	if _margin == null:
+		return
+	var keyboard := DisplayServer.virtual_keyboard_get_height()
+	var screen_width := maxf(1.0, float(DisplayServer.screen_get_size().x))
+	var factor := 1080.0 / screen_width
+	_margin.offset_bottom = -(UiScale.px(8) + float(keyboard) * factor)
+
+
+func _exit_tree() -> void:
+	if _recording:
+		app.media.stop_recording()
+		_recording = false
 
 
 func _on_audio_finished() -> void:
@@ -274,6 +312,12 @@ func _on_audio_finished() -> void:
 
 
 func _save() -> void:
+	if _recording:
+		app.media.stop_recording()
+		_recording = false
+	for path in _pending_deletes:
+		app.media.delete_file(path)
+	_pending_deletes.clear()
 	var changes := {
 		"note": _note.text,
 		"tags": _selected_tags.duplicate(),
@@ -291,12 +335,19 @@ func _save() -> void:
 
 
 func _delete() -> void:
+	if _recording:
+		app.media.stop_recording()
+		_recording = false
 	app.confirm(
 		AppStrings.DELETE_CONFIRM_TITLE,
 		AppStrings.DELETE_CONFIRM_MESSAGE,
 		AppStrings.DELETE,
 		func():
 			app.store.delete_entry(entry.id)
+			app.media.delete_file(entry.photo_path)
+			app.media.delete_file(entry.voice_note_path)
+			for path in _pending_deletes:
+				app.media.delete_file(path)
 			app.feedback.warn()
 			app.pop(app.current_tab),
 		true,
