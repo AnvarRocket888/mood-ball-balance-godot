@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "fixture_1",
+      "emotion": "joy",
+      "intensity": 0.72,
+      "timestamp": "2026-12-01T09:15:00.000",
+      "note": "Morning walk",
+      "tags": ["exercise", "weather"],
+      "photoPath": "/var/mobile/Containers/Data/Application/ABC/Documents/moments/fixture_1_photo.jpg",
+      "voiceNotePath": "/var/mobile/Containers/Data/Application/ABC/Documents/moments/fixture_1_voice.m4a"
+    },
+    {
+      "id": "fixture_2",
+      "emotion": "sadness",
+      "intensity": 0.44,
+      "timestamp": "2026-12-01T18:40:00.000",
+      "note": null,
+      "tags": [],
+      "photoPath": null,
+      "voiceNotePath": null
+    },
+    {
+      "id": "fixture_3",
+      "emotion": "calm",
+      "intensity": 0.31,
+      "timestamp": "2026-12-02T21:05:00.000",
+      "note": "Quiet evening",
+      "tags": ["sleep"],
+      "photoPath": null,
+      "voiceNotePath": null
+    }
+  ],
+  "stardustBalance": 340,
+  "stardustTotalEarned": 1380,
+  "unlockedItems": ["aura_aurora", "backdrop_horizon"],
+  "selectedItems": {
+    "ballAura": "aura_aurora",
+    "backdrop": "backdrop_horizon",
+    "stringGlow": "string_classic",
+    "landscapePalette": "landscape_classic"
+  }
+}
