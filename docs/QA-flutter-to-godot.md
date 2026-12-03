@@ -3,7 +3,7 @@
 Дата: 2026-12-03
 Сборка: 1.1.0 (2)
 Устройство: не проверено в этой сессии (симулятор Godot 4.7.1 x86_64 несовместим с Apple Silicon).
-Статус: автоматические тесты и сборка плагинов пройдены; device acceptance — открыт.
+Статус: автоматические тесты, плагины, экспорт Xcode и device-сборка без подписи пройдены; device acceptance — открыт.
 
 ## Автоматика
 
@@ -15,6 +15,7 @@
 - [x] `./scripts/export_ios.sh debug` — Xcode-проект собран.
 - [x] `patch_xcode.sh` + `xcodebuild ... CODE_SIGNING_ALLOWED=NO` — BUILD SUCCEEDED.
 - [x] NSE CFBundleVersion = 2, CFBundleShortVersionString = 1.1.0.
+- [x] Post-review fixes: миграция bool/строк, валидация store/бэкапа, нормализация media-путей, EntryRow, safe area, day rollover, NSE версия.
 - [ ] Установка на устройство (симулятор несовместим).
 
 ## Device acceptance
