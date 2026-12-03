@@ -23,6 +23,7 @@ var quests_claimed: Array[String] = []
 var atlas_unlocked: Array[String] = []
 var sound_enabled := true
 var haptics_enabled := true
+var legacy_migration_done := false
 
 
 func load() -> void:
@@ -44,6 +45,7 @@ func load() -> void:
 	var settings: Dictionary = data.get("settings", {})
 	sound_enabled = bool(settings.get("sound", true))
 	haptics_enabled = bool(settings.get("haptics", true))
+	legacy_migration_done = bool(data.get("legacy_migration_done", false))
 
 
 func save() -> void:
@@ -73,6 +75,7 @@ func to_dict() -> Dictionary:
 		"shop_selected": shop_selected.duplicate(),
 		"quests_claimed": quests_claimed.duplicate(),
 		"atlas_unlocked": atlas_unlocked.duplicate(),
+		"legacy_migration_done": legacy_migration_done,
 		"settings": {
 			"sound": sound_enabled,
 			"haptics": haptics_enabled,
@@ -206,6 +209,7 @@ func _reset_fields() -> void:
 	atlas_unlocked.clear()
 	sound_enabled = true
 	haptics_enabled = true
+	legacy_migration_done = false
 
 
 func _strings(value) -> Array[String]:

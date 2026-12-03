@@ -1,0 +1,21 @@
+{
+  "flutter.mood_entries": "[{\"id\": \"legacy_1\", \"emotion\": \"joy\", \"intensity\": 0.72, \"timestamp\": \"2026-12-01T09:15:00.000\", \"note\": \"Morning walk\", \"tags\": [\"exercise\", \"weather\"], \"photoPath\": \"/var/mobile/Containers/Data/Application/ABC/Documents/moments/legacy_1_photo.jpg\", \"voiceNotePath\": \"/var/mobile/Containers/Data/Application/ABC/Documents/moments/legacy_1_voice.m4a\"}, {\"id\": \"legacy_2\", \"emotion\": \"sadness\", \"intensity\": 0.44, \"timestamp\": \"2026-12-01T18:40:00.000\", \"note\": null, \"tags\": [], \"photoPath\": null, \"voiceNotePath\": null}, {\"id\": \"legacy_3\", \"emotion\": \"calm\", \"intensity\": 0.31, \"timestamp\": \"2026-12-02T21:05:00.000\", \"note\": \"Quiet evening\", \"tags\": [\"sleep\"], \"photoPath\": null, \"voiceNotePath\": null}]",
+  "flutter.stardust_balance": 340,
+  "flutter.stardust_total_earned": 1380,
+  "flutter.shop_unlocked_items": [
+    "aura_aurora",
+    "backdrop_horizon"
+  ],
+  "flutter.shop_selected_ballAura": "aura_aurora",
+  "flutter.shop_selected_backdrop": "backdrop_horizon",
+  "flutter.shop_selected_stringGlow": "string_gold",
+  "flutter.shop_selected_landscapePalette": "landscape_sunrise",
+  "flutter.quests_claimed": [
+    "2026-12-03T00:00:00.000:check_in"
+  ],
+  "flutter.atlas_unlocked": [
+    "quiet_anchor"
+  ],
+  "flutter.settings_sound_enabled": false,
+  "flutter.settings_haptics_enabled": true
+}

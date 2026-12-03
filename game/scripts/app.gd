@@ -49,6 +49,7 @@ func _ready() -> void:
 	store.name = "MoodStore"
 	add_child(store)
 	store.load()
+	_migrate_legacy()
 
 	feedback = FeedbackService.new()
 	feedback.name = "Feedback"
@@ -129,6 +130,37 @@ func confirm(title: String, message: String, confirm_text: String, on_confirm: C
 	if _dialog == null:
 		return
 	_dialog.confirm(title, message, confirm_text, on_confirm, destructive)
+
+
+func _migrate_legacy() -> void:
+	if LegacyMigration.is_done(store):
+		return
+	var core := _core()
+	if core == null:
+		return
+	var raw_text = core.call_native("HatchPlatform", "read_flutter_prefs", [])
+	if not (raw_text is String):
+		return
+	var text := str(raw_text).strip_edges()
+	if text.is_empty() or text == "{}":
+		return
+	var json := JSON.new()
+	if json.parse(text) != OK or not (json.data is Dictionary):
+		_write_legacy_dump(text)
+		LegacyMigration.mark_done(store)
+		return
+	var result := LegacyMigration.migrate(json.data, store)
+	if not result.errors.is_empty():
+		_write_legacy_dump(text)
+	store.save()
+	LegacyMigration.mark_done(store)
+
+
+func _write_legacy_dump(raw: String) -> void:
+	var file := FileAccess.open("user://legacy_flutter_backup.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(raw)
+		file.close()
 
 
 func _core() -> Node:
