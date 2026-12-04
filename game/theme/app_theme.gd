@@ -68,6 +68,24 @@ static func secondary_button() -> StyleBoxFlat:
 	return box
 
 
+static func pad_scroll_content(root: Node) -> void:
+	for scroll in root.find_children("*", "ScrollContainer", true, false):
+		if scroll.get_child_count() == 0:
+			continue
+		var body := scroll.get_child(0)
+		if body.name == "ContentPadding":
+			continue
+		var pad := MarginContainer.new()
+		pad.name = "ContentPadding"
+		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pad.add_theme_constant_override("margin_left", int(UiScale.px(12)))
+		pad.add_theme_constant_override("margin_right", int(UiScale.px(12)))
+		pad.add_theme_constant_override("margin_bottom", int(UiScale.px(8)))
+		scroll.remove_child(body)
+		scroll.add_child(pad)
+		pad.add_child(body)
+
+
 static func add_shade(parent: Control) -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0.02, 0.01, 0.07, 0.5)

@@ -53,12 +53,24 @@ func _build() -> void:
 	var sound := CheckButton.new()
 	sound.text = AppStrings.SETTINGS_SOUND_LABEL
 	sound.button_pressed = app.store.sound_enabled
+	sound.custom_minimum_size = Vector2(0, UiScale.px(52))
+	sound.focus_mode = Control.FOCUS_NONE
+	sound.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	sound.add_theme_stylebox_override("normal", AppTheme.card_style())
+	sound.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
+	sound.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
 	sound.toggled.connect(func(on: bool): app.store.set_sound(on))
 	body.add_child(sound)
 
 	var haptics := CheckButton.new()
 	haptics.text = AppStrings.SETTINGS_HAPTICS_LABEL
 	haptics.button_pressed = app.store.haptics_enabled
+	haptics.custom_minimum_size = Vector2(0, UiScale.px(52))
+	haptics.focus_mode = Control.FOCUS_NONE
+	haptics.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	haptics.add_theme_stylebox_override("normal", AppTheme.card_style())
+	haptics.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
+	haptics.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
 	haptics.toggled.connect(func(on: bool): app.store.set_haptics(on))
 	body.add_child(haptics)
 

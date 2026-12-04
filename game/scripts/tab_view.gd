@@ -61,6 +61,7 @@ func _push_node(node: Control, params: Dictionary) -> void:
 	host.add_child(node)
 	if node.has_method("setup"):
 		node.setup(app, params)
+	AppTheme.pad_scroll_content(node)
 	stack.append(node)
 	node.position.x = maxf(size.x, 1.0)
 	var tween := create_tween()

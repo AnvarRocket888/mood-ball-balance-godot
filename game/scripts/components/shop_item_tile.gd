@@ -9,6 +9,9 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(0, UiScale.px(52))
 	add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	add_theme_stylebox_override("normal", AppTheme.card_style(AppColors.BORDER, 0.65))
+	add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY, 0.75))
+	add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY, 0.75))
 
 
 func setup(item: Dictionary, owned: bool, equipped: bool, balance: int) -> void:

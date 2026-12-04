@@ -36,6 +36,8 @@ func _build() -> void:
 
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = UiScale.px(16)
+	column.offset_right = -UiScale.px(16)
 	column.offset_top = UiScale.px(150)
 	column.add_theme_constant_override("separation", int(UiScale.px(8)))
 	add_child(column)
