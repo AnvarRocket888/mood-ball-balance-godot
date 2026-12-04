@@ -11,6 +11,7 @@ var _time: Label
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, UiScale.px(64))
 	focus_mode = Control.FOCUS_NONE
+	flat = true
 	text = ""
 
 
@@ -28,6 +29,8 @@ func title_text() -> String:
 func _build() -> void:
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = UiScale.px(12)
+	row.offset_right = -UiScale.px(8)
 	row.add_theme_constant_override("separation", int(UiScale.px(10)))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
@@ -43,11 +46,13 @@ func _build() -> void:
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_BODY)
 	_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	_title.clip_text = true
 	column.add_child(_title)
 	_note = Label.new()
 	_note.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_note.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
 	_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_note.clip_text = true
 	column.add_child(_note)
 
 	_time = Label.new()

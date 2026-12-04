@@ -6,6 +6,7 @@ extends Control
 var path: Array[int] = []
 var progress := 0.0
 var bin_index := 4
+var ball_texture: Texture2D
 
 
 func _ready() -> void:
@@ -61,7 +62,10 @@ func _draw() -> void:
 	var y := lerpf(row_height * 0.5, board_height - UiScale.px(24), progress)
 	var ball := Vector2(clampf(x, bin_width / 2.0, width - bin_width / 2.0), y)
 
-	draw_circle(ball, UiScale.px(20), Color(AppColors.PRIMARY, 0.25))
+	draw_circle(ball, UiScale.px(22), Color(AppColors.PRIMARY, 0.25))
+	if ball_texture != null:
+		var size := UiScale.px(42)
+		draw_texture_rect(ball_texture, Rect2(ball - Vector2(size, size) / 2.0, Vector2(size, size)), false)
 	if progress > 0.0:
 		for i in steps:
 			var trail_x := width / 2.0

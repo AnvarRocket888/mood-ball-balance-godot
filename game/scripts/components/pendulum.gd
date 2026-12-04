@@ -14,6 +14,7 @@ var _radius_velocity := 0.0
 var _dragging := false
 var _active_emotion := ""
 var _feedback: Label
+var _ball: TextureRect
 
 const PIVOT_Y := 30.0
 const BALL_BASE := 78.0
@@ -24,6 +25,11 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(0, UiScale.px(340))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process(true)
+	_ball = TextureRect.new()
+	_ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ball.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ball.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	add_child(_ball)
 	_feedback = Label.new()
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -169,7 +175,11 @@ func _draw() -> void:
 	var asset := Emotion.ball_asset(_active_emotion) if _active_emotion != "" else "res://game/assets/images/emotions/ball_neutral.png"
 	var texture: Texture2D = load(asset)
 	if texture != null:
-		var tint: Color = aura_tint if (_active_emotion == "" and aura_tint != null) else Color.WHITE
-		draw_texture_rect(texture, rect, false, tint)
+		_ball.texture = texture
+		_ball.position = rect.position
+		_ball.size = rect.size
+		_ball.modulate = aura_tint if (_active_emotion == "" and aura_tint != null) else Color.WHITE
+		_ball.visible = true
 	else:
+		_ball.visible = false
 		draw_circle(ball, diameter / 2.0, glow)

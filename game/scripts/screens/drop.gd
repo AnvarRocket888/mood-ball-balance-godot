@@ -10,6 +10,7 @@ var balance_before := 0
 
 var _board: DropBoard
 var _card: RewardCard
+var _skip_button: AppButton
 var _tween: Tween
 var _path: Array[int] = []
 var _bin := 4
@@ -28,12 +29,13 @@ func setup(app_ref: GameApp, entry_ref: MoodEntry, number: int, balance: int) ->
 
 func _build() -> void:
 	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.01, 0.06, 0.72)
+	shade.color = Color(0.02, 0.01, 0.06, 0.9)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_top = UiScale.px(150)
 	column.add_theme_constant_override("separation", int(UiScale.px(8)))
 	add_child(column)
 
@@ -53,12 +55,13 @@ func _build() -> void:
 
 	_board = DropBoard.new()
 	_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_board.ball_texture = load(Emotion.ball_asset(entry.emotion))
 	column.add_child(_board)
 
-	var skip := AppButton.new()
-	skip.text = AppStrings.STARDUST_DROP_SKIP
-	skip.pressed.connect(_skip)
-	column.add_child(skip)
+	_skip_button = AppButton.new()
+	_skip_button.text = AppStrings.STARDUST_DROP_SKIP
+	_skip_button.pressed.connect(_skip)
+	column.add_child(_skip_button)
 
 	_card = RewardCard.new()
 	_card.set_anchors_preset(Control.PRESET_CENTER)
@@ -101,6 +104,7 @@ func _land() -> void:
 	app.feedback.reward()
 	_card.setup(DropModel.reward_for(_bin))
 	_card.visible = true
+	_skip_button.visible = false
 
 
 func _finish() -> void:

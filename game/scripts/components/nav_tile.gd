@@ -6,6 +6,7 @@ var _box: HBoxContainer
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, UiScale.px(54))
+	flat = true
 	focus_mode = Control.FOCUS_NONE
 	text = ""
 	_box = HBoxContainer.new()

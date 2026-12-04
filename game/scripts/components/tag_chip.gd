@@ -6,6 +6,7 @@ var tag := ""
 
 func _ready() -> void:
 	toggle_mode = true
+	flat = true
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(0, UiScale.px(34))
 	add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)

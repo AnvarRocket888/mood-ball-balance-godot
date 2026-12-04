@@ -41,12 +41,12 @@ func _build() -> void:
 	column.add_child(bar)
 
 	var filters := HBoxContainer.new()
-	filters.add_theme_constant_override("separation", int(UiScale.px(6)))
+	filters.add_theme_constant_override("separation", int(UiScale.px(4)))
 	column.add_child(filters)
 	var all := Button.new()
 	all.text = AppStrings.HISTORY_FILTER_ALL
 	all.toggle_mode = true
-	all.custom_minimum_size = Vector2(UiScale.px(52), UiScale.px(52))
+	all.custom_minimum_size = Vector2(UiScale.px(48), UiScale.px(44))
 	all.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TAB)
 	all.pressed.connect(func(): _set_filter(""))
 	filters.add_child(all)
@@ -55,7 +55,7 @@ func _build() -> void:
 		var button := Button.new()
 		button.text = ""
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(UiScale.px(40), UiScale.px(40))
+		button.custom_minimum_size = Vector2(UiScale.px(34), UiScale.px(34))
 		button.add_theme_color_override("font_color", Emotion.color(name))
 		var style := StyleBoxFlat.new()
 		style.bg_color = Emotion.color(name)
