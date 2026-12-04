@@ -17,6 +17,7 @@ func _build() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,6 +43,7 @@ func _build() -> void:
 		return
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	var body := VBoxContainer.new()
@@ -88,6 +90,14 @@ func _build() -> void:
 		progress.value = count
 		progress.show_percentage = false
 		progress.custom_minimum_size = Vector2(0, UiScale.px(12))
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Emotion.color(name)
+		fill.set_corner_radius_all(int(UiScale.px(6)))
+		progress.add_theme_stylebox_override("fill", fill)
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(AppColors.SURFACE_ELEVATED, 0.9)
+		track.set_corner_radius_all(int(UiScale.px(6)))
+		progress.add_theme_stylebox_override("background", track)
 		row.add_child(progress)
 		var number := Label.new()
 		number.text = str(count)

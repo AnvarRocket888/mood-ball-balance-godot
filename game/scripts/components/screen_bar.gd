@@ -18,6 +18,7 @@ func _ready() -> void:
 	back.focus_mode = Control.FOCUS_NONE
 	back.custom_minimum_size = Vector2(UiScale.px(40), 0)
 	back.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	back.add_theme_color_override("font_color", AppColors.PRIMARY)
 	back.pressed.connect(func(): back_pressed.emit())
 	add_child(back)
 	_title_label = Label.new()

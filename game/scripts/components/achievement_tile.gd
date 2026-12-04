@@ -39,4 +39,5 @@ func setup(achievement: Dictionary) -> void:
 	_icon.setup(int(achievement.icon), AppTextStyles.SIZE_BODY, AppColors.GRADIENT_END if achievement.unlocked else AppColors.TEXT_DISABLED)
 	_title.text = achievement.title
 	_description.text = achievement.description
+	add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY if achievement.unlocked else AppColors.BORDER))
 	modulate = Color(1, 1, 1, 1) if achievement.unlocked else Color(0.65, 0.65, 0.65, 0.8)

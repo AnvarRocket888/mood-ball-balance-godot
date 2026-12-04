@@ -22,6 +22,7 @@ func _build() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,6 +46,7 @@ func _build() -> void:
 	column.add_child(caption)
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	_body = VBoxContainer.new()
@@ -65,6 +67,7 @@ func _refresh() -> void:
 	for item in ConstellationCatalog.ITEMS:
 		var unlocked: bool = app.store.atlas_unlocked.has(item.id)
 		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY if unlocked else AppColors.BORDER))
 		var margin := MarginContainer.new()
 		margin.add_theme_constant_override("margin_left", int(UiScale.px(10)))
 		margin.add_theme_constant_override("margin_right", int(UiScale.px(10)))

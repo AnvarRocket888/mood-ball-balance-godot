@@ -2,7 +2,7 @@ class_name InsightCard
 extends PanelContainer
 
 var _label: Label
-var _icon: IconLabel
+var _dot: ColorRect
 
 
 func _ready() -> void:
@@ -15,9 +15,10 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiScale.px(10)))
 	margin.add_child(row)
-	_icon = IconLabel.new()
-	_icon.setup(Icons.SPARKLES, AppTextStyles.SIZE_BODY, AppColors.GRADIENT_END)
-	row.add_child(_icon)
+	_dot = ColorRect.new()
+	_dot.custom_minimum_size = Vector2(UiScale.px(10), UiScale.px(10))
+	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_dot)
 	_label = Label.new()
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -26,7 +27,8 @@ func _ready() -> void:
 	row.add_child(_label)
 
 
-func setup(text_value: String) -> void:
+func setup(text_value: String, emotion: String = "") -> void:
 	if _label == null:
 		_ready()
+	_dot.color = Emotion.color(emotion) if emotion != "" else AppColors.PRIMARY
 	_label.text = text_value

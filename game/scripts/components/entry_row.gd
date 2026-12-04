@@ -11,8 +11,11 @@ var _time: Label
 func _ready() -> void:
 	custom_minimum_size = Vector2(0, UiScale.px(64))
 	focus_mode = Control.FOCUS_NONE
-	flat = true
+	flat = false
 	text = ""
+	add_theme_stylebox_override("normal", AppTheme.card_style())
+	add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
+	add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
 
 
 func setup(value: MoodEntry) -> void:
@@ -37,7 +40,7 @@ func _build() -> void:
 
 	_dot = ColorRect.new()
 	_dot.custom_minimum_size = Vector2(UiScale.px(12), UiScale.px(12))
-	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(_dot)
 
 	var column := VBoxContainer.new()

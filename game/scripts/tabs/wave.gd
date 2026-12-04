@@ -22,6 +22,7 @@ func _build() -> void:
 	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(_background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -38,7 +39,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = AppStrings.WAVE_TITLE
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	column.add_child(title)
 
@@ -57,6 +58,7 @@ func _build() -> void:
 	nav.add_child(stats)
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	_body = VBoxContainer.new()
@@ -74,7 +76,7 @@ func _refresh() -> void:
 	if today.is_empty():
 		var empty_title := Label.new()
 		empty_title.text = AppStrings.WAVE_EMPTY_TITLE
-		empty_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+		empty_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 		empty_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 		_body.add_child(empty_title)
 		var empty_body := Label.new()
@@ -106,5 +108,5 @@ func _refresh() -> void:
 
 	for insight in Insights.generate(app.store.entries, Time.get_datetime_dict_from_system()):
 		var insight_card := InsightCard.new()
-		insight_card.setup(insight.text)
 		_body.add_child(insight_card)
+		insight_card.setup(insight.text, insight.emotion)

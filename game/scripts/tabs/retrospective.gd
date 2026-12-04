@@ -21,6 +21,7 @@ func _build() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -37,11 +38,12 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = AppStrings.RETROSPECTIVE_TITLE
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	column.add_child(title)
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	_body = VBoxContainer.new()

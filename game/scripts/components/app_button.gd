@@ -14,6 +14,9 @@ func setup(label: String, kind: String = "primary") -> void:
 	text = label
 	variant = kind
 	if kind == "secondary":
-		modulate = Color(1, 1, 1, 0.8)
+		add_theme_stylebox_override("normal", AppTheme.secondary_button())
+		add_theme_stylebox_override("hover", AppTheme.secondary_button())
+		add_theme_stylebox_override("pressed", AppTheme.secondary_button())
+		add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 	elif kind == "danger":
 		add_theme_color_override("font_color", AppColors.ERROR)

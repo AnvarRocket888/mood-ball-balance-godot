@@ -166,7 +166,9 @@ func _draw() -> void:
 		var entry_angle := deg_to_rad(Emotion.rest_angle(entry.emotion))
 		var entry_radius: float = max_radius * 0.16 + entry.intensity * (max_radius - max_radius * 0.16)
 		var pos := pivot + Vector2(sin(entry_angle) * entry_radius, cos(entry_angle) * entry_radius)
-		draw_circle(pos, UiScale.px(3), Color(Emotion.color(entry.emotion), 0.85))
+		var color := Color(Emotion.color(entry.emotion), 0.9)
+		draw_circle(pos, UiScale.px(10), Color(color, 0.15))
+		draw_colored_polygon(StarPath.build(pos, UiScale.px(7), 4), color)
 
 	var diameter := UiScale.px(BALL_BASE + BALL_GROWTH * fraction)
 	var rect := Rect2(ball - Vector2(diameter, diameter) / 2.0, Vector2(diameter, diameter))

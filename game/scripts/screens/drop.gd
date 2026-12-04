@@ -58,10 +58,19 @@ func _build() -> void:
 	_board.ball_texture = load(Emotion.ball_asset(entry.emotion))
 	column.add_child(_board)
 
-	_skip_button = AppButton.new()
+	_skip_button = Button.new()
 	_skip_button.text = AppStrings.STARDUST_DROP_SKIP
+	_skip_button.flat = true
+	_skip_button.focus_mode = Control.FOCUS_NONE
+	_skip_button.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	_skip_button.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	_skip_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_skip_button.offset_left = -UiScale.px(110)
+	_skip_button.offset_top = UiScale.px(10)
+	_skip_button.offset_right = -UiScale.px(16)
+	_skip_button.offset_bottom = UiScale.px(58)
 	_skip_button.pressed.connect(_skip)
-	column.add_child(_skip_button)
+	add_child(_skip_button)
 
 	_card = RewardCard.new()
 	_card.set_anchors_preset(Control.PRESET_CENTER)

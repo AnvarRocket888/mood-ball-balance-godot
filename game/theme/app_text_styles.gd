@@ -9,7 +9,7 @@ const SIZE_BODY := 44
 const SIZE_SECONDARY := 42
 const SIZE_CAPTION := 36
 const SIZE_BUTTON := 47
-const SIZE_TAB := 34
+const SIZE_TAB := 30
 
 const WEIGHT_BOLD := 700
 const WEIGHT_SEMIBOLD := 600

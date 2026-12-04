@@ -22,6 +22,7 @@ func _build() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.texture = load(Cosmetics.CLASSIC_BACKDROP)
 	add_child(background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -38,7 +39,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = AppStrings.COSMOS_TITLE
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	column.add_child(title)
 
@@ -57,6 +58,7 @@ func _build() -> void:
 	nav.add_child(settings)
 
 	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	_body = VBoxContainer.new()
@@ -85,7 +87,7 @@ func _refresh() -> void:
 	streak_margin.add_child(streak_column)
 	var streak_title := Label.new()
 	streak_title.text = AppStrings.streak_days(streak.current)
-	streak_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	streak_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	streak_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	streak_column.add_child(streak_title)
 	var streak_meta := Label.new()
@@ -112,14 +114,43 @@ func _refresh() -> void:
 	heatmap.setup(app.store.entries)
 	_body.add_child(heatmap)
 
-	var quests_button := AppButton.new()
 	var done := 0
 	for quest in QuestCatalog.DEFINITIONS:
 		if QuestService.is_complete(quest.id, today):
 			done += 1
-	quests_button.text = "%s · %s" % [AppStrings.QUESTS_PREVIEW_HEADING, AppStrings.quests_completed_count(done, QuestCatalog.DEFINITIONS.size())]
-	quests_button.pressed.connect(func(): app.push(app.current_tab, load("res://game/scenes/screens/quests.tscn")))
-	_body.add_child(quests_button)
+	var quests_card := Button.new()
+	quests_card.custom_minimum_size = Vector2(0, UiScale.px(64))
+	quests_card.add_theme_stylebox_override("normal", AppTheme.card_style())
+	quests_card.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
+	quests_card.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
+	quests_card.pressed.connect(func(): app.push(app.current_tab, load("res://game/scenes/screens/quests.tscn")))
+	var quests_row := HBoxContainer.new()
+	quests_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	quests_row.offset_left = UiScale.px(14)
+	quests_row.offset_right = -UiScale.px(14)
+	quests_row.add_theme_constant_override("separation", int(UiScale.px(10)))
+	quests_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quests_card.add_child(quests_row)
+	var quests_icon := IconLabel.new()
+	quests_icon.setup(Icons.SQUARE_LIST_FILL, AppTextStyles.SIZE_HEADLINE, AppColors.GRADIENT_END)
+	quests_row.add_child(quests_icon)
+	var quests_column := VBoxContainer.new()
+	quests_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quests_row.add_child(quests_column)
+	var quests_title := Label.new()
+	quests_title.text = AppStrings.QUESTS_PREVIEW_HEADING
+	quests_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	quests_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	quests_column.add_child(quests_title)
+	var quests_caption := Label.new()
+	quests_caption.text = AppStrings.quests_completed_count(done, QuestCatalog.DEFINITIONS.size())
+	quests_caption.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	quests_caption.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	quests_column.add_child(quests_caption)
+	var chevron := IconLabel.new()
+	chevron.setup(Icons.CHEVRON_FORWARD, AppTextStyles.SIZE_BODY, AppColors.TEXT_TERTIARY)
+	quests_row.add_child(chevron)
+	_body.add_child(quests_card)
 
 	var achievements_heading := Label.new()
 	achievements_heading.text = AppStrings.ACHIEVEMENTS_HEADING
@@ -145,8 +176,8 @@ func _refresh() -> void:
 		category_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 		category_label.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 		_body.add_child(category_label)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", int(UiScale.px(6)))
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", int(UiScale.px(4)))
 		_body.add_child(row)
 		for item in ShopCatalog.items_for(category):
 			var owned: bool = app.store.shop_unlocked.has(item.id)

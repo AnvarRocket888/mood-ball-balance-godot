@@ -45,7 +45,10 @@ func _ready() -> void:
 	layout.add_child(host)
 
 	_bar = load("res://game/scenes/components/tab_bar.tscn").instantiate()
-	_bar.setup([AppStrings.TAB_NOW, AppStrings.TAB_WAVE, AppStrings.TAB_RETROSPECTIVE, AppStrings.TAB_COSMOS])
+	_bar.setup(
+		[AppStrings.TAB_NOW, AppStrings.TAB_WAVE, AppStrings.TAB_RETROSPECTIVE, AppStrings.TAB_COSMOS],
+		[Icons.CIRCLE_FILL, Icons.WAVEFORM_PATH, Icons.CALENDAR, Icons.SPARKLES],
+	)
 	_bar.tab_selected.connect(set_tab)
 	layout.add_child(_bar)
 

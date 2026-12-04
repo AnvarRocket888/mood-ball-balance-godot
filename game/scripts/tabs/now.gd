@@ -26,6 +26,7 @@ func _build() -> void:
 	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(_background)
+	AppTheme.add_shade(self)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,7 +46,7 @@ func _build() -> void:
 	title.text = AppStrings.NOW_TITLE
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	bar.add_child(title)
 	_badge = load("res://game/scenes/components/stardust_badge.tscn").instantiate()
@@ -59,10 +60,16 @@ func _build() -> void:
 	subtitle.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 	column.add_child(subtitle)
 
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, UiScale.px(140))
+	column.add_child(spacer)
+	var pendulum_center := CenterContainer.new()
+	pendulum_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(pendulum_center)
 	_pendulum = load("res://game/scenes/components/pendulum.tscn").instantiate()
-	_pendulum.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pendulum.custom_minimum_size = Vector2(0, UiScale.px(340))
 	_pendulum.committed.connect(_on_committed)
-	column.add_child(_pendulum)
+	pendulum_center.add_child(_pendulum)
 
 	_count = Label.new()
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
