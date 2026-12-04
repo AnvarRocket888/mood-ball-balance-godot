@@ -36,11 +36,13 @@ func setup(items: Array, icon_codes: Array = []) -> void:
 		if i < icon_codes.size():
 			icon = IconLabel.new()
 			icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			column.add_child(icon)
 			icon.setup(int(icon_codes[i]), AppTextStyles.SIZE_HEADLINE, AppColors.TEXT_TERTIARY)
 		var label := Label.new()
 		label.text = str(items[i])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TAB)
 		label.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
 		column.add_child(label)

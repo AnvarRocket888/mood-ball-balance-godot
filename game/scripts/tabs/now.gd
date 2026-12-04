@@ -33,23 +33,27 @@ func _build() -> void:
 	margin.add_theme_constant_override("margin_left", int(UiScale.px(16)))
 	margin.add_theme_constant_override("margin_right", int(UiScale.px(16)))
 	margin.add_theme_constant_override("margin_top", int(UiScale.px(8)))
-	margin.add_theme_constant_override("margin_bottom", int(UiScale.px(8)))
+	margin.add_theme_constant_override("margin_bottom", int(UiScale.px(18)))
 	add_child(margin)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", int(UiScale.px(10)))
 	margin.add_child(column)
 
-	var bar := HBoxContainer.new()
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, UiScale.px(44))
 	column.add_child(bar)
 	var title := Label.new()
 	title.text = AppStrings.NOW_TITLE
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	bar.add_child(title)
 	_badge = load("res://game/scenes/components/stardust_badge.tscn").instantiate()
+	_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_badge.offset_left = -UiScale.px(60)
+	_badge.offset_right = -UiScale.px(8)
 	bar.add_child(_badge)
 
 	var subtitle := Label.new()
@@ -76,6 +80,9 @@ func _build() -> void:
 	_count.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_count.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
 	column.add_child(_count)
+	var bottom_pad := Control.new()
+	bottom_pad.custom_minimum_size = Vector2(0, UiScale.px(50))
+	column.add_child(bottom_pad)
 
 
 func _refresh() -> void:

@@ -10,7 +10,8 @@ var balance_before := 0
 
 var _board: DropBoard
 var _card: RewardCard
-var _skip_button: AppButton
+var _skip_button: Button
+var _meta: Label
 var _tween: Tween
 var _path: Array[int] = []
 var _bin := 4
@@ -39,7 +40,8 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", int(UiScale.px(8)))
 	add_child(column)
 
-	var meta := Label.new()
+	_meta = Label.new()
+	var meta := _meta
 	meta.text = "%s · %s · #%d · %d Stardust\n%s %s" % [
 		Emotion.label(entry.emotion),
 		entry.intensity_bucket().capitalize(),
@@ -72,12 +74,14 @@ func _build() -> void:
 	_skip_button.pressed.connect(_skip)
 	add_child(_skip_button)
 
+	var card_center := CenterContainer.new()
+	card_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card_center)
 	_card = RewardCard.new()
-	_card.set_anchors_preset(Control.PRESET_CENTER)
-	_card.position = Vector2(-UiScale.px(160), -UiScale.px(140))
 	_card.visible = false
 	_card.continued.connect(_finish)
-	add_child(_card)
+	card_center.add_child(_card)
 
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -111,6 +115,7 @@ func _land() -> void:
 		return
 	_landed = true
 	app.feedback.reward()
+	_meta.visible = false
 	_card.setup(DropModel.reward_for(_bin))
 	_card.visible = true
 	_skip_button.visible = false
