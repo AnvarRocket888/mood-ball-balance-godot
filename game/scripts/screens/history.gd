@@ -41,17 +41,13 @@ func _build() -> void:
 	bar.back_pressed.connect(func(): app.pop(app.current_tab))
 	column.add_child(bar)
 
+	var filter_margin := MarginContainer.new()
+	filter_margin.add_theme_constant_override("margin_left", int(UiScale.px(12)))
+	filter_margin.add_theme_constant_override("margin_right", int(UiScale.px(12)))
+	column.add_child(filter_margin)
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", int(UiScale.px(4)))
-	column.add_child(filters)
-	var all := Button.new()
-	all.text = AppStrings.HISTORY_FILTER_ALL
-	all.toggle_mode = true
-	all.custom_minimum_size = Vector2(UiScale.px(48), UiScale.px(44))
-	all.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TAB)
-	all.pressed.connect(func(): _set_filter(""))
-	filters.add_child(all)
-	_filter_buttons.append(all)
+	filter_margin.add_child(filters)
 	for name in Emotion.all():
 		var button := Button.new()
 		button.text = ""
@@ -78,7 +74,7 @@ func _build() -> void:
 
 
 func _set_filter(emotion: String) -> void:
-	_filter = emotion
+	_filter = "" if _filter == emotion else emotion
 	_refresh()
 
 
@@ -88,7 +84,7 @@ func _refresh() -> void:
 	for child in _list.get_children():
 		child.queue_free()
 	for i in _filter_buttons.size():
-		_filter_buttons[i].button_pressed = (i == 0 and _filter == "") or (i > 0 and Emotion.NAMES[i - 1] == _filter)
+		_filter_buttons[i].button_pressed = Emotion.NAMES[i] == _filter
 
 	var filtered := WaveModel.filter(app.store.entries, _filter)
 	if filtered.is_empty():

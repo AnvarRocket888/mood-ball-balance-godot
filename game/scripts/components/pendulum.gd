@@ -22,7 +22,7 @@ const BALL_GROWTH := 26.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(0, UiScale.px(340))
+	custom_minimum_size = Vector2(UiScale.px(390), UiScale.px(340))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process(true)
 	_ball = TextureRect.new()

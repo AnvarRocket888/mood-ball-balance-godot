@@ -71,7 +71,7 @@ func _build() -> void:
 	pendulum_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(pendulum_center)
 	_pendulum = load("res://game/scenes/components/pendulum.tscn").instantiate()
-	_pendulum.custom_minimum_size = Vector2(0, UiScale.px(340))
+	_pendulum.custom_minimum_size = Vector2(UiScale.px(390), UiScale.px(340))
 	_pendulum.committed.connect(_on_committed)
 	pendulum_center.add_child(_pendulum)
 
