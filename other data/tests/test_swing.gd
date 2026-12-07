@@ -61,6 +61,10 @@ func test_ball_control(t) -> void:
 	t.eq(control.direction(true, true), 0, "both arrows cancel")
 	t.eq(control.direction(false, false), 0, "no arrows idle")
 	t.ok(control.MAX_SPEED >= 1300.0, "horizontal speed raised")
+	var nudge: Vector2 = control.unstuck_velocity(Vector2.ZERO)
+	t.ok(nudge.y >= 600.0, "stuck ball pushed down")
+	t.ok(absf(nudge.x) >= 100.0, "stuck ball pushed sideways")
+	t.eq(control.unstuck_velocity(Vector2(500.0, 100.0)).x, 500.0, "existing sideways speed kept")
 
 
 func test_pegs(t) -> void:

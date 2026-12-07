@@ -18,6 +18,7 @@ var _pegs: Array[Vector2] = []
 var _built := false
 var _finished := false
 var _elapsed := 0.0
+var _stuck_time := 0.0
 
 
 func _ready() -> void:
@@ -126,7 +127,14 @@ func _physics_process(delta: float) -> void:
 	if _finished or _ball == null:
 		return
 	_elapsed += delta
-	if _ball.position.y > size.y + UiScale.px(20) or (_elapsed > 15.0 and _ball.position.y > size.y - UiScale.px(BIN_HEIGHT_PT)):
+	if absf(_ball.linear_velocity.y) < 35.0:
+		_stuck_time += delta
+	else:
+		_stuck_time = 0.0
+	if _stuck_time >= 0.75:
+		_ball.linear_velocity = BallControl.unstuck_velocity(_ball.linear_velocity)
+		_stuck_time = 0.0
+	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 8.0:
 		_land_at_x(_ball.position.x)
 
 
@@ -142,7 +150,7 @@ func _land_at_x(x: float) -> void:
 	var bin_width := size.x / float(BINS)
 	var index := clampi(int(floor(clampf(x, 0.0, size.x - 1.0) / bin_width)), 0, BINS - 1)
 	if _ball != null:
-		_ball.freeze = true
+		_ball.set_deferred("freeze", true)
 	landed.emit(index)
 	queue_redraw()
 

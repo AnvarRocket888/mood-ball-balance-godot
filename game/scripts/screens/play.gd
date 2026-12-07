@@ -47,6 +47,7 @@ var _score := 0
 var _deepest := 620.0
 var _game_over := false
 var _awarded := false
+var _stuck_time := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -381,6 +382,7 @@ func _reset_round(keep_panel := false) -> void:
 	_next_y = 1100.0
 	_game_over = false
 	_awarded = false
+	_stuck_time = 0.0
 	_hazard_grace_until = 0
 	_touch_sides.clear()
 	_mouse_side = 0
@@ -415,6 +417,13 @@ func _physics_process(delta: float) -> void:
 	var velocity := _ball.linear_velocity
 	velocity.x = BallControl.horizontal_velocity(velocity.x, direction, delta)
 	velocity.y = minf(velocity.y, MAX_FALL_SPEED)
+	if absf(velocity.y) < 35.0:
+		_stuck_time += delta
+	else:
+		_stuck_time = 0.0
+	if _stuck_time >= 0.75:
+		velocity = BallControl.unstuck_velocity(velocity)
+		_stuck_time = 0.0
 	_ball.linear_velocity = velocity
 
 
@@ -466,6 +475,9 @@ func _spawn_score(pos: Vector2, value: int) -> void:
 
 
 func _spawn_peg(pos: Vector2) -> void:
+	for node in _objects:
+		if node is SwingPeg and node.position.distance_to(pos) < UiScale.px(40):
+			return
 	var peg := SwingPeg.new()
 	peg.position = pos
 	_world.add_child(peg)
