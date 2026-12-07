@@ -419,6 +419,8 @@ func _check_pads() -> void:
 	if _game_over or _aiming:
 		return
 	for node in _objects:
+		if not is_instance_valid(node):
+			continue
 		if node is SwingPad and not node.captured:
 			if _ball.position.distance_to(node.position) < UiScale.px(58):
 				node.capture()
@@ -435,12 +437,13 @@ func _spawn_hazard(pos: Vector2) -> void:
 
 func _cleanup() -> void:
 	var limit := _camera.position.y - _screen_h
-	for node in _objects.duplicate():
+	for i in range(_objects.size() - 1, -1, -1):
+		var node = _objects[i]
 		if not is_instance_valid(node):
-			_objects.erase(node)
+			_objects.remove_at(i)
 		elif node.position.y < limit:
 			node.queue_free()
-			_objects.erase(node)
+			_objects.remove_at(i)
 
 
 func _on_score_collected(value: int) -> void:
