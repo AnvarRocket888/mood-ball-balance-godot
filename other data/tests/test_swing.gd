@@ -60,6 +60,6 @@ func test_ball_control(t) -> void:
 
 func test_pegs(t) -> void:
 	var peg := SwingPeg.new()
-	t.root.add_child(peg)
+	peg._ready()
 	t.ok(peg.physics_material_override.bounce < 0.8, "peg bounce is soft")
-	peg.queue_free()
+	peg.free()

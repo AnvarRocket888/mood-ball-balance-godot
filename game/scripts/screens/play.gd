@@ -12,22 +12,19 @@ var app: GameApp
 var _world: Node2D
 var _world_layer: CanvasLayer
 var _ball: RigidBody2D
-var _aim_line: Line2D
 var _trail: Line2D
 var _objects: Array[Node2D] = []
-var _start_pad: SwingPad
-var _active_pad: SwingPad
 
 var _hud: Control
 var _score_label: Label
 var _best_label: Label
 var _stardust_label: Label
-var _hint: Label
 var _game_over_panel: Control
 var _hazard_grace_until := 0
-var _boost_label: Label
-var _boost_charges := 3
-var _boost_grace_until := 0
+var _arrow_left: AppButton
+var _arrow_right: AppButton
+var _left_held := false
+var _right_held := false
 var _background_texture: TextureRect
 var _bg_layer: CanvasLayer
 var _hud_layer: CanvasLayer
@@ -44,12 +41,6 @@ var _start_y := 620.0
 var _next_y := 1100.0
 var _score := 0
 var _deepest := 620.0
-var _last_contact_y := 620.0
-var _aiming := true
-var _dragging := false
-var _pointer := Vector2.ZERO
-var _drag_start := Vector2.ZERO
-var _aim := Vector2.ZERO
 var _game_over := false
 var _awarded := false
 var _rng := RandomNumberGenerator.new()
@@ -140,12 +131,6 @@ func _build_world() -> void:
 	_trail.z_index = -1
 	_world.add_child(_trail)
 
-	_aim_line = Line2D.new()
-	_aim_line.width = 4.0
-	_aim_line.default_color = Color(AppColors.GRADIENT_END, 0.8)
-	_aim_line.z_index = 2
-	_world.add_child(_aim_line)
-
 
 
 func _spawn_ball() -> void:
@@ -222,12 +207,6 @@ func _build_hud() -> void:
 	_stardust_label.add_theme_color_override("font_color", AppColors.GRADIENT_END)
 	row.add_child(_stardust_label)
 
-	_boost_label = Label.new()
-	_boost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boost_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	_boost_label.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
-	stats.add_child(_boost_label)
-
 	var journal := AppButton.new()
 	journal.setup("Journal", "secondary")
 	journal.custom_minimum_size = Vector2(UiScale.px(96), UiScale.px(38))
@@ -235,15 +214,7 @@ func _build_hud() -> void:
 	journal.pressed.connect(func(): journal_requested.emit())
 	row.add_child(journal)
 
-	_hint = Label.new()
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.text = "Drag anywhere and release to launch"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.offset_bottom = -UiScale.px(28)
-	_hint.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
-	_hint.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
-	_hud.add_child(_hint)
+	_build_arrows()
 
 	_game_over_panel = Control.new()
 	_game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -271,7 +242,7 @@ func _build_hud() -> void:
 	column.add_theme_constant_override("separation", int(UiScale.px(8)))
 	margin.add_child(column)
 	var title := Label.new()
-	title.text = "Lost in Space"
+	title.text = "Run Over"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
 	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
@@ -315,7 +286,35 @@ func start_game() -> void:
 	_refresh_cosmetics()
 	_reset_round()
 	_hazard_grace_until = Time.get_ticks_msec() + 800
-	_boost_grace_until = _hazard_grace_until
+
+
+func _build_arrows() -> void:
+	var bottom := maxf(UiScale.px(24), float(app.safe_area().bottom) + UiScale.px(12))
+	var side := UiScale.px(24)
+	var size := Vector2(UiScale.px(120), UiScale.px(110))
+	_arrow_left = AppButton.new()
+	_arrow_left.setup("←", "secondary")
+	_arrow_left.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	_arrow_left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_arrow_left.offset_left = side
+	_arrow_left.offset_right = side + size.x
+	_arrow_left.offset_top = -bottom - size.y
+	_arrow_left.offset_bottom = -bottom
+	_arrow_left.button_down.connect(func(): _left_held = true)
+	_arrow_left.button_up.connect(func(): _left_held = false)
+	_hud.add_child(_arrow_left)
+
+	_arrow_right = AppButton.new()
+	_arrow_right.setup("→", "secondary")
+	_arrow_right.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	_arrow_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_arrow_right.offset_left = -side - size.x
+	_arrow_right.offset_right = -side
+	_arrow_right.offset_top = -bottom - size.y
+	_arrow_right.offset_bottom = -bottom
+	_arrow_right.button_down.connect(func(): _right_held = true)
+	_arrow_right.button_up.connect(func(): _right_held = false)
+	_hud.add_child(_arrow_right)
 
 
 func _reset_round(keep_panel := false) -> void:
@@ -324,39 +323,46 @@ func _reset_round(keep_panel := false) -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	_objects.clear()
-	_start_pad = null
 	_score = 0
 	_deepest = _start_y
-	_last_contact_y = _start_y
 	_next_y = 1100.0
-	_aiming = true
-	_dragging = false
-	_aim = Vector2.ZERO
-	_pointer = Vector2.ZERO
-	_drag_start = Vector2.ZERO
 	_game_over = false
 	_awarded = false
 	_hazard_grace_until = 0
-	_boost_charges = 3
+	_left_held = false
+	_right_held = false
 	_game_over_panel.visible = keep_panel
-	_hint.visible = true
-	_aim_line.clear_points()
+	_arrow_left.visible = not keep_panel
+	_arrow_right.visible = not keep_panel
 	_trail.clear_points()
 	if is_instance_valid(_ball):
 		_ball.collision_layer = 0
 		_ball.queue_free()
 	_spawn_ball()
 	_ball.visible = true
-	_ball.freeze = true
+	_ball.freeze = false
 	_ball.linear_velocity = Vector2.ZERO
 	_ball.angular_velocity = 0.0
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
 	_cam_y = _start_y + _screen_h * 0.16
 	_world.position = Vector2(0.0, _screen_h / 2.0 - _cam_y)
-	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
-	_active_pad = _start_pad
 	_update_hud()
 	_generate_until(_ball.position.y + 3000.0)
+
+
+func _physics_process(delta: float) -> void:
+	if _game_over:
+		return
+	var direction := int(_right_held) - int(_left_held)
+	if Input.is_action_pressed("ui_left"):
+		direction -= 1
+	if Input.is_action_pressed("ui_right"):
+		direction += 1
+	direction = clampi(direction, -1, 1)
+	var velocity := _ball.linear_velocity
+	velocity.x = BallControl.horizontal_velocity(velocity.x, direction, delta)
+	velocity.y = minf(velocity.y, 900.0)
+	_ball.linear_velocity = velocity
 
 
 func _process(delta: float) -> void:
@@ -373,11 +379,6 @@ func _process(delta: float) -> void:
 			_trail.remove_point(0)
 	_generate_until(_ball.position.y + 3000.0)
 	_cleanup()
-	_check_pads()
-	update_aim_line()
-
-	if not _game_over and _ball.position.y - _last_contact_y > 2600.0:
-		_finish_game("You drifted too far without a slingshot.")
 
 
 func _generate_until(bottom: float) -> void:
@@ -387,38 +388,18 @@ func _generate_until(bottom: float) -> void:
 
 
 func _spawn_chunk(y: float) -> void:
-	var index := int((y - _start_y) / CHUNK_HEIGHT)
-	var pad: SwingPad = null
-	# Рогатки реже: одна на два участка, чтобы падение было свободнее.
-	if index % 2 == 0:
-		var pad_x := _rng.randf_range(180.0, _screen_w - 180.0)
-		var pad_y := y + _rng.randf_range(40.0, 220.0)
-		pad = _spawn_pad(Vector2(pad_x, pad_y))
-
 	var hazard_count := clampi(1 + int((y - _start_y) / 6000.0), 1, 4)
 	for i in hazard_count:
 		var pos := Vector2(_rng.randf_range(140.0, _screen_w - 140.0), y + _rng.randf_range(280.0, 560.0))
-		if pad == null or pos.distance_to(pad.position) > 220.0:
-			_spawn_hazard(pos)
+		_spawn_hazard(pos)
 
 	for i in 3:
 		var pos := Vector2(_rng.randf_range(150.0, _screen_w - 150.0), y + _rng.randf_range(100.0, 560.0))
-		if pad == null or pos.distance_to(pad.position) > 150.0:
-			_spawn_score(pos, _rng.randi_range(1, 3))
+		_spawn_score(pos, _rng.randi_range(1, 3))
 
 	for i in 4:
 		var pos := Vector2(_rng.randf_range(110.0, _screen_w - 110.0), y + _rng.randf_range(80.0, 620.0))
-		if pad == null or pos.distance_to(pad.position) > 120.0:
-			_spawn_peg(pos)
-
-
-func _spawn_pad(pos: Vector2) -> SwingPad:
-	var pad := SwingPad.new()
-	pad.position = pos
-	pad.caught.connect(_on_pad_caught)
-	_world.add_child(pad)
-	_objects.append(pad)
-	return pad
+		_spawn_peg(pos)
 
 
 func _spawn_score(pos: Vector2, value: int) -> void:
@@ -435,20 +416,6 @@ func _spawn_peg(pos: Vector2) -> void:
 	peg.position = pos
 	_world.add_child(peg)
 	_objects.append(peg)
-
-
-func _check_pads() -> void:
-	if _game_over or _aiming:
-		return
-	for node in _objects:
-		if not is_instance_valid(node):
-			continue
-		if node is SwingPad and not node.armed and _ball.position.distance_to(node.position) > UiScale.px(90):
-			node.armed = true
-		if node is SwingPad and node.armed:
-			if _ball.position.distance_to(node.position) < UiScale.px(58):
-				node.capture()
-				return
 
 
 func _spawn_hazard(pos: Vector2) -> void:
@@ -474,44 +441,14 @@ func _on_score_collected(value: int) -> void:
 	if _game_over:
 		return
 	_score += value
-	_last_contact_y = maxf(_last_contact_y, _ball.position.y)
 	app.feedback.select()
 	_update_hud()
-
-
-func _on_pad_caught(pad: SwingPad) -> void:
-	if _game_over:
-		return
-	if _aiming:
-		# Шар уже стоит на рогатке; чужой сигнал не должен её тратить.
-		pad.armed = true
-		return
-	_active_pad = pad
-	_aiming = true
-	_dragging = false
-	_aim = Vector2.ZERO
-	_pointer = Vector2.ZERO
-	_drag_start = Vector2.ZERO
-	_aim_line.clear_points()
-	_hint.visible = true
-	# Сигнал Area2D приходит во время physics flush: тело меняем отложенно.
-	_apply_pad_capture.call_deferred(pad, _round_id)
-	app.feedback.select()
-
-
-func _apply_pad_capture(pad: SwingPad, round_id: int) -> void:
-	if round_id != _round_id or not is_instance_valid(pad):
-		return
-	_ball.freeze = true
-	_ball.linear_velocity = Vector2.ZERO
-	_ball.position = pad.position + Vector2(0, -UiScale.px(28))
-	_last_contact_y = _ball.position.y
 
 
 func _on_hazard_hit() -> void:
 	if Time.get_ticks_msec() < _hazard_grace_until:
 		return
-	_finish_game("A dark star got you.")
+	_finish_game("A red spike got you.")
 
 
 func _finish_game(reason: String) -> void:
@@ -520,8 +457,10 @@ func _finish_game(reason: String) -> void:
 	_game_over = true
 	_ball.set_deferred("freeze", true)
 	_ball.visible = false
-	_aim_line.clear_points()
-	_hint.visible = false
+	_left_held = false
+	_right_held = false
+	_arrow_left.visible = false
+	_arrow_right.visible = false
 	_score += int(maxf(0.0, _deepest - _start_y) / 100.0)
 	app.store.add_swing_run(_score, Time.get_datetime_string_from_system())
 	var best := int(app.store.swing_best)
@@ -553,87 +492,14 @@ func _prepare_next_round() -> void:
 
 
 func _update_hud() -> void:
-	if _boost_label != null:
-		_boost_label.text = "Boost ×%d · tap" % _boost_charges
 	_score_label.text = str(_score)
 	_best_label.text = "Best %d" % int(app.store.swing_best)
 	_stardust_label.text = "✦ %d" % app.store.stardust_balance
 
 
-func _gui_input(event: InputEvent) -> void:
-	if _game_over:
-		return
-	if not _aiming:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			_try_boost()
-		elif event is InputEventScreenTouch and event.pressed:
-			_try_boost()
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_dragging = true
-			_pointer = event.position
-			_drag_start = event.position
-		elif _dragging:
-			_release()
-	elif event is InputEventMouseMotion and _dragging:
-		_pointer = event.position
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			_dragging = true
-			_pointer = event.position
-			_drag_start = event.position
-		else:
-			_release()
-	elif event is InputEventScreenDrag and _dragging:
-		_pointer = event.position
-
-
-func _try_boost() -> void:
-	if _boost_charges <= 0 or Time.get_ticks_msec() < _boost_grace_until:
-		return
-	_boost_charges -= 1
-	var v := _ball.linear_velocity
-	_ball.linear_velocity = Vector2(v.x * 0.7, -950.0)
-	_boost_grace_until = Time.get_ticks_msec() + 250
-	app.feedback.select()
-	_update_hud()
-
-
-func update_aim_line() -> void:
-	if not _aiming or not _dragging:
-		return
-	_aim = (_drag_start - _pointer) * 2.0
-	if _aim.length() > 520.0:
-		_aim = _aim.normalized() * 520.0
-	_aim_line.points = PackedVector2Array([_ball.position, _ball.position + _aim * 1.4])
-
-
-func _release() -> void:
-	if _dragging:
-		_aim = (_drag_start - _pointer) * 2.0
-		if _aim.length() > 520.0:
-			_aim = _aim.normalized() * 520.0
-	_dragging = false
-	_drag_start = Vector2.ZERO
-	if _aim.length() < 24.0:
-		_aim_line.clear_points()
-		return
-	if _active_pad != null and is_instance_valid(_active_pad):
-		_active_pad.armed = false
-	_ball.freeze = false
-	_ball.sleeping = false
-	_ball.linear_velocity = (_aim * 5.2).limit_length(2200.0)
-	_last_contact_y = _ball.position.y
-	_aiming = false
-	_aim_line.clear_points()
-	_hint.visible = false
-
-
 func show_screen(shown: bool) -> void:
 	visible = shown
-	# Camera2D двигает весь canvas layer 0, включая старый Journal.
-	# Поэтому камеру выключаем, когда игра не на экране.
+	# CanvasLayer мира скрыт, чтобы старый Journal не перекрывался игрой.
 	if _world_layer != null:
 		_world_layer.visible = shown
 	if _bg_layer != null:
