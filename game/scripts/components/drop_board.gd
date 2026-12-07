@@ -78,11 +78,20 @@ func _build_bins() -> void:
 		wall.add_child(shape)
 		add_child(wall)
 
+	var floor_body := StaticBody2D.new()
+	floor_body.position = Vector2(size.x / 2.0, size.y - UiScale.px(2))
+	var floor_shape := CollisionShape2D.new()
+	var floor_rect := RectangleShape2D.new()
+	floor_rect.size = Vector2(size.x, UiScale.px(6))
+	floor_shape.shape = floor_rect
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
+
 	var sensor := Area2D.new()
-	sensor.position = Vector2(size.x / 2.0, size.y - bin_height / 2.0)
+	sensor.position = Vector2(size.x / 2.0, size.y - UiScale.px(22))
 	var sensor_shape := CollisionShape2D.new()
 	var sensor_rect := RectangleShape2D.new()
-	sensor_rect.size = Vector2(size.x, bin_height)
+	sensor_rect.size = Vector2(size.x, UiScale.px(44))
 	sensor_shape.shape = sensor_rect
 	sensor.add_child(sensor_shape)
 	sensor.body_entered.connect(_on_sensor_body_entered)
@@ -117,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	if _finished or _ball == null:
 		return
 	_elapsed += delta
-	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 6.0:
+	if _ball.position.y > size.y + UiScale.px(20) or (_elapsed > 15.0 and _ball.position.y > size.y - UiScale.px(BIN_HEIGHT_PT)):
 		_land_at_x(_ball.position.x)
 
 

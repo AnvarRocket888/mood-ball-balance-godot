@@ -52,7 +52,7 @@ func _build() -> void:
 	bar.add_child(title)
 	_badge = load("res://game/scenes/components/stardust_badge.tscn").instantiate()
 	_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_badge.offset_left = -UiScale.px(60)
+	_badge.offset_left = -UiScale.px(90)
 	_badge.offset_right = -UiScale.px(8)
 	bar.add_child(_badge)
 

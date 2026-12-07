@@ -50,29 +50,8 @@ func _build() -> void:
 	sound_heading.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
 	body.add_child(sound_heading)
 
-	var sound := CheckButton.new()
-	sound.text = AppStrings.SETTINGS_SOUND_LABEL
-	sound.button_pressed = app.store.sound_enabled
-	sound.custom_minimum_size = Vector2(0, UiScale.px(52))
-	sound.focus_mode = Control.FOCUS_NONE
-	sound.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
-	sound.add_theme_stylebox_override("normal", AppTheme.card_style())
-	sound.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
-	sound.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
-	sound.toggled.connect(func(on: bool): app.store.set_sound(on))
-	body.add_child(sound)
-
-	var haptics := CheckButton.new()
-	haptics.text = AppStrings.SETTINGS_HAPTICS_LABEL
-	haptics.button_pressed = app.store.haptics_enabled
-	haptics.custom_minimum_size = Vector2(0, UiScale.px(52))
-	haptics.focus_mode = Control.FOCUS_NONE
-	haptics.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
-	haptics.add_theme_stylebox_override("normal", AppTheme.card_style())
-	haptics.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
-	haptics.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
-	haptics.toggled.connect(func(on: bool): app.store.set_haptics(on))
-	body.add_child(haptics)
+	_add_toggle(body, AppStrings.SETTINGS_SOUND_LABEL, app.store.sound_enabled, app.store.set_sound)
+	_add_toggle(body, AppStrings.SETTINGS_HAPTICS_LABEL, app.store.haptics_enabled, app.store.set_haptics)
 
 	var data_heading := Label.new()
 	data_heading.text = AppStrings.SETTINGS_DATA_HEADING
@@ -142,3 +121,35 @@ func _clear() -> void:
 			app.toast(AppStrings.SETTINGS_CLEARED_MESSAGE),
 		true,
 	)
+
+
+func _add_toggle(body: VBoxContainer, label_text: String, initial: bool, setter: Callable) -> void:
+	var row := Button.new()
+	row.custom_minimum_size = Vector2(0, UiScale.px(64))
+	row.flat = false
+	row.focus_mode = Control.FOCUS_NONE
+	row.add_theme_stylebox_override("normal", AppTheme.card_style())
+	row.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
+	row.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
+	body.add_child(row)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", int(UiScale.px(14)))
+	margin.add_theme_constant_override("margin_right", int(UiScale.px(14)))
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(margin)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(line)
+	var label := Label.new()
+	label.text = label_text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	label.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(label)
+	var switch := ToggleSwitch.new()
+	switch.setup(initial)
+	switch.toggled.connect(func(value: bool): setter.call(value))
+	line.add_child(switch)
+	row.pressed.connect(func(): switch.toggle())

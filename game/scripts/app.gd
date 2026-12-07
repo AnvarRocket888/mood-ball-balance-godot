@@ -111,8 +111,8 @@ func _apply_safe_area(layout: Control) -> void:
 	var area := safe_area()
 	var screen_width := maxf(1.0, float(DisplayServer.screen_get_size().x))
 	var factor := 1080.0 / screen_width
-	layout.offset_top = float(area.top) * factor
-	layout.offset_bottom = -float(area.bottom) * factor
+	layout.offset_top = maxf(float(area.top) * factor, UiScale.px(12))
+	layout.offset_bottom = -maxf(float(area.bottom) * factor, UiScale.px(8))
 	layout.offset_left = float(area.left) * factor
 	layout.offset_right = -float(area.right) * factor
 
