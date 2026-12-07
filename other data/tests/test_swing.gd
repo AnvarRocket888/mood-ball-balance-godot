@@ -42,24 +42,23 @@ func run(t) -> void:
 	t.eq(store.swing_runs.size(), 0, "runs reset")
 	t.eq(store.swing_history.size(), 0, "history reset")
 	t.eq(store.game_owned.size(), 0, "owned reset")
-	test_pads_and_pegs(t)
+	test_ball_control(t)
+	test_pegs(t)
 
 
-func test_pads_and_pegs(t) -> void:
-	var pad := SwingPad.new()
-	t.root.add_child(pad)
-	var caught: Array = []
-	pad.caught.connect(func(_pad): caught.append(true))
-	t.ok(pad.armed, "pad armed")
-	pad.capture()
-	t.ok(not pad.armed, "pad disarmed after capture")
-	pad.capture()
-	t.eq(caught.size(), 1, "pad cannot recapture while armed is false")
-	pad.armed = true
-	pad.capture()
-	t.eq(caught.size(), 2, "pad rearmed")
-	pad.queue_free()
+func test_ball_control(t) -> void:
+	var control = load("res://game/scripts/game/ball_control.gd")
+	if control == null:
+		t.ok(false, "BallControl exists")
+		return
+	t.nearly(control.horizontal_velocity(0.0, 0, 0.1), 0.0, 0.01, "idle keeps zero")
+	t.nearly(control.horizontal_velocity(420.0, 0, 0.1), 0.0, 0.01, "release decays to zero")
+	t.nearly(control.horizontal_velocity(0.0, 1, 1.0), control.MAX_SPEED, 0.01, "right reaches max")
+	t.nearly(control.horizontal_velocity(0.0, -1, 1.0), -control.MAX_SPEED, 0.01, "left reaches max")
+	t.nearly(control.horizontal_velocity(control.MAX_SPEED, 1, 0.1), control.MAX_SPEED, 0.01, "clamps at max")
 
+
+func test_pegs(t) -> void:
 	var peg := SwingPeg.new()
 	t.root.add_child(peg)
 	t.ok(peg.physics_material_override.bounce < 0.8, "peg bounce is soft")
