@@ -182,6 +182,8 @@ func _open_policy() -> void:
 	var core := _core()
 	if core != null and core.has_method("open_policy"):
 		core.call("open_policy")
+	else:
+		OS.shell_open("https://mood-ball-balance.com/privacy-policy.html")
 
 
 func _show_menu() -> void:
