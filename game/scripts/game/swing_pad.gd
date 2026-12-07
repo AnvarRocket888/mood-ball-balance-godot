@@ -3,6 +3,7 @@ extends Area2D
 
 signal caught(pad: SwingPad)
 
+var captured := false
 var _t := 0.0
 
 
@@ -12,7 +13,7 @@ func _ready() -> void:
 	monitoring = true
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = UiScale.px(30)
+	circle.radius = UiScale.px(52)
 	shape.shape = circle
 	add_child(shape)
 	body_entered.connect(_on_body)
@@ -24,15 +25,25 @@ func _process(delta: float) -> void:
 
 
 func _on_body(body: Node2D) -> void:
+	if captured:
+		return
 	if body.is_in_group("swing_ball"):
+		captured = true
 		caught.emit(self)
+
+
+func capture() -> void:
+	if captured:
+		return
+	captured = true
+	caught.emit(self)
 
 
 func _draw() -> void:
 	var pulse := 1.0 + sin(_t * 2.5) * 0.06
-	draw_circle(Vector2.ZERO, UiScale.px(28) * pulse, Color(AppColors.PRIMARY, 0.12))
-	draw_arc(Vector2.ZERO, UiScale.px(22) * pulse, 0.0, TAU, 40, AppColors.PRIMARY, 3.0)
-	draw_arc(Vector2.ZERO, UiScale.px(17) * pulse, 0.0, TAU, 40, Color(AppColors.GRADIENT_END, 0.6), 1.0)
+	draw_circle(Vector2.ZERO, UiScale.px(34) * pulse, Color(AppColors.PRIMARY, 0.12))
+	draw_arc(Vector2.ZERO, UiScale.px(28) * pulse, 0.0, TAU, 40, AppColors.PRIMARY, 3.0)
+	draw_arc(Vector2.ZERO, UiScale.px(21) * pulse, 0.0, TAU, 40, Color(AppColors.GRADIENT_END, 0.6), 1.0)
 	# Стилизованная рогатка.
 	var base := Vector2(0, UiScale.px(10))
 	draw_line(base, Vector2(-UiScale.px(7), -UiScale.px(8)), AppColors.GRADIENT_END, 3.0)

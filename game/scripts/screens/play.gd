@@ -2,6 +2,7 @@ class_name PlayScreen
 extends Control
 
 signal journal_requested
+signal menu_requested
 
 const GRAVITY_BOOST := 1.0
 const CHUNK_HEIGHT := 650.0
@@ -15,6 +16,7 @@ var _aim_line: Line2D
 var _trail: Line2D
 var _objects: Array[Node2D] = []
 var _start_pad: SwingPad
+var _active_pad: SwingPad
 
 var _hud: Control
 var _score_label: Label
@@ -22,9 +24,14 @@ var _best_label: Label
 var _stardust_label: Label
 var _hint: Label
 var _game_over_panel: Control
-var _menu: Control
-var _menu_best: Label
 var _hazard_grace_until := 0
+var _boost_label: Label
+var _boost_charges := 3
+var _boost_grace_until := 0
+var _background_texture: TextureRect
+var _bg_layer: CanvasLayer
+var _hud_layer: CanvasLayer
+var _ball_sprite: Sprite2D
 var _final_score: Label
 var _final_best: Label
 var _final_stardust: Label
@@ -62,13 +69,33 @@ func setup(app_ref: GameApp) -> void:
 	_build_world()
 	_build_hud()
 	_reset_round()
-	_menu.visible = true
+
+
+func _selected_skin() -> String:
+	return str(SwingShopCatalog.selected(app.store, "skin").get("asset", "res://game/assets/images/emotions/ball_neutral.png"))
+
+
+func _selected_background() -> String:
+	return str(SwingShopCatalog.selected(app.store, "background").get("asset", "res://game/assets/images/backgrounds/background_nebula_horizon.png"))
+
+
+func _refresh_cosmetics() -> void:
+	if _background_texture != null:
+		_background_texture.texture = load(_selected_background())
+	if _ball_sprite != null:
+		var texture: Texture2D = load(_selected_skin())
+		_ball_sprite.texture = texture
+		_ball_sprite.scale = Vector2.ONE * (UiScale.px(54) / float(texture.get_width()))
+	var trail := SwingShopCatalog.selected(app.store, "trail")
+	if _trail != null:
+		_trail.default_color = Color(str(trail.get("color", "f5a93a")), 0.35)
 
 
 func _build_background() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = -1
 	add_child(layer)
+	_bg_layer = layer
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
@@ -76,7 +103,8 @@ func _build_background() -> void:
 	texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	texture.texture = load("res://game/assets/images/backgrounds/background_nebula_horizon.png")
+	texture.texture = load(_selected_background())
+	_background_texture = texture
 	root.add_child(texture)
 	AppTheme.add_shade(root)
 
@@ -131,11 +159,12 @@ func _build_world() -> void:
 	shape.shape = circle
 	_ball.add_child(shape)
 	var sprite := Sprite2D.new()
-	var texture: Texture2D = load("res://game/assets/images/emotions/ball_neutral.png")
+	var texture: Texture2D = load(_selected_skin())
 	sprite.texture = texture
 	var diameter := UiScale.px(54)
 	sprite.scale = Vector2.ONE * (diameter / float(texture.get_width()))
 	_ball.add_child(sprite)
+	_ball_sprite = sprite
 	_world.add_child(_ball)
 
 
@@ -143,6 +172,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
+	_hud_layer = layer
 	_hud = Control.new()
 	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,6 +210,11 @@ func _build_hud() -> void:
 	_stardust_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_stardust_label.add_theme_color_override("font_color", AppColors.GRADIENT_END)
 	row.add_child(_stardust_label)
+
+	_boost_label = Label.new()
+	_boost_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_boost_label.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	stats.add_child(_boost_label)
 
 	var journal := AppButton.new()
 	journal.setup("Journal", "secondary")
@@ -251,79 +286,23 @@ func _build_hud() -> void:
 	column.add_child(_final_stardust)
 	var again := AppButton.new()
 	again.setup("Play Again")
-	again.pressed.connect(_start_game)
+	again.pressed.connect(start_game)
 	column.add_child(again)
 	var menu_button := AppButton.new()
 	menu_button.setup("Menu", "secondary")
-	menu_button.pressed.connect(func():
-		_game_over_panel.visible = false
-		_menu.visible = true
-	)
+	menu_button.pressed.connect(func(): menu_requested.emit())
 	column.add_child(menu_button)
 	var journal_button := AppButton.new()
 	journal_button.setup("Journal", "secondary")
 	journal_button.pressed.connect(func(): journal_requested.emit())
 	column.add_child(journal_button)
-	_build_menu()
 
 
-func _build_menu() -> void:
-	_menu = Control.new()
-	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-	_hud.add_child(_menu)
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.01, 0.06, 0.78)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu.add_child(center)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(UiScale.px(320), 0)
-	card.add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY, 0.96))
-	center.add_child(card)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", int(UiScale.px(20)))
-	margin.add_theme_constant_override("margin_right", int(UiScale.px(20)))
-	margin.add_theme_constant_override("margin_top", int(UiScale.px(24)))
-	margin.add_theme_constant_override("margin_bottom", int(UiScale.px(24)))
-	card.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(UiScale.px(10)))
-	margin.add_child(column)
-	var title := Label.new()
-	title.text = "SWING"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
-	title.add_theme_color_override("font_color", AppColors.GRADIENT_END)
-	column.add_child(title)
-	var subtitle := Label.new()
-	subtitle.text = "Slingshot through the stars"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
-	subtitle.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
-	column.add_child(subtitle)
-	_menu_best = Label.new()
-	_menu_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu_best.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
-	_menu_best.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
-	column.add_child(_menu_best)
-	var play_button := AppButton.new()
-	play_button.setup("Play")
-	play_button.pressed.connect(_start_game)
-	column.add_child(play_button)
-	var journal_button := AppButton.new()
-	journal_button.setup("Journal", "secondary")
-	journal_button.pressed.connect(func(): journal_requested.emit())
-	column.add_child(journal_button)
-
-
-func _start_game() -> void:
-	_menu.visible = false
+func start_game() -> void:
+	_refresh_cosmetics()
 	_reset_round()
 	_hazard_grace_until = Time.get_ticks_msec() + 800
+	_boost_grace_until = _hazard_grace_until
 
 
 func _reset_round() -> void:
@@ -342,6 +321,7 @@ func _reset_round() -> void:
 	_game_over = false
 	_awarded = false
 	_hazard_grace_until = 0
+	_boost_charges = 3
 	_game_over_panel.visible = false
 	_hint.visible = true
 	_aim_line.clear_points()
@@ -353,9 +333,8 @@ func _reset_round() -> void:
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
 	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
 	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
+	_active_pad = _start_pad
 	_update_hud()
-	if _menu_best != null:
-		_menu_best.text = "Best %d" % int(app.store.swing_best)
 	_generate_until(_ball.position.y + 3000.0)
 
 
@@ -372,6 +351,7 @@ func _process(delta: float) -> void:
 			_trail.remove_point(0)
 	_generate_until(_ball.position.y + 3000.0)
 	_cleanup()
+	_check_pads()
 	update_aim_line()
 
 	if not _game_over and _ball.position.y - _last_contact_y > 2600.0:
@@ -385,20 +365,29 @@ func _generate_until(bottom: float) -> void:
 
 
 func _spawn_chunk(y: float) -> void:
-	var pad_x := _rng.randf_range(180.0, _screen_w - 180.0)
-	var pad_y := y + _rng.randf_range(40.0, 220.0)
-	var pad := _spawn_pad(Vector2(pad_x, pad_y))
+	var index := int((y - _start_y) / CHUNK_HEIGHT)
+	var pad: SwingPad = null
+	# Рогатки реже: одна на два участка, чтобы падение было свободнее.
+	if index % 2 == 0:
+		var pad_x := _rng.randf_range(180.0, _screen_w - 180.0)
+		var pad_y := y + _rng.randf_range(40.0, 220.0)
+		pad = _spawn_pad(Vector2(pad_x, pad_y))
 
 	var hazard_count := clampi(1 + int((y - _start_y) / 6000.0), 1, 4)
 	for i in hazard_count:
 		var pos := Vector2(_rng.randf_range(140.0, _screen_w - 140.0), y + _rng.randf_range(280.0, 560.0))
-		if pos.distance_to(pad.position) > 220.0:
+		if pad == null or pos.distance_to(pad.position) > 220.0:
 			_spawn_hazard(pos)
 
 	for i in 3:
 		var pos := Vector2(_rng.randf_range(150.0, _screen_w - 150.0), y + _rng.randf_range(100.0, 560.0))
-		if pos.distance_to(pad.position) > 150.0:
+		if pad == null or pos.distance_to(pad.position) > 150.0:
 			_spawn_score(pos, _rng.randi_range(1, 3))
+
+	for i in 4:
+		var pos := Vector2(_rng.randf_range(110.0, _screen_w - 110.0), y + _rng.randf_range(80.0, 620.0))
+		if pad == null or pos.distance_to(pad.position) > 120.0:
+			_spawn_peg(pos)
 
 
 func _spawn_pad(pos: Vector2) -> SwingPad:
@@ -417,6 +406,23 @@ func _spawn_score(pos: Vector2, value: int) -> void:
 	star.collected.connect(_on_score_collected)
 	_world.add_child(star)
 	_objects.append(star)
+
+
+func _spawn_peg(pos: Vector2) -> void:
+	var peg := SwingPeg.new()
+	peg.position = pos
+	_world.add_child(peg)
+	_objects.append(peg)
+
+
+func _check_pads() -> void:
+	if _game_over or _aiming:
+		return
+	for node in _objects:
+		if node is SwingPad and not node.captured:
+			if _ball.position.distance_to(node.position) < UiScale.px(58):
+				node.capture()
+				return
 
 
 func _spawn_hazard(pos: Vector2) -> void:
@@ -449,6 +455,8 @@ func _on_score_collected(value: int) -> void:
 func _on_pad_caught(pad: SwingPad) -> void:
 	if _game_over:
 		return
+	pad.captured = true
+	_active_pad = pad
 	_ball.freeze = true
 	_ball.linear_velocity = Vector2.ZERO
 	_ball.position = pad.position + Vector2(0, -UiScale.px(28))
@@ -476,6 +484,7 @@ func _finish_game(reason: String) -> void:
 	_aim_line.clear_points()
 	_hint.visible = false
 	_score += int(maxf(0.0, _deepest - _start_y) / 100.0)
+	app.store.add_swing_run(_score, Time.get_datetime_string_from_system())
 	var best := int(app.store.swing_best)
 	if _score > best:
 		best = _score
@@ -494,13 +503,21 @@ func _finish_game(reason: String) -> void:
 
 
 func _update_hud() -> void:
+	if _boost_label != null:
+		_boost_label.text = "Boost ×%d · tap" % _boost_charges
 	_score_label.text = str(_score)
 	_best_label.text = "Best %d" % int(app.store.swing_best)
 	_stardust_label.text = "✦ %d" % app.store.stardust_balance
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _game_over or not _aiming:
+	if _game_over:
+		return
+	if not _aiming:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_try_boost()
+		elif event is InputEventScreenTouch and event.pressed:
+			_try_boost()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -520,6 +537,17 @@ func _gui_input(event: InputEvent) -> void:
 		_pointer = event.position
 
 
+func _try_boost() -> void:
+	if _boost_charges <= 0 or Time.get_ticks_msec() < _boost_grace_until:
+		return
+	_boost_charges -= 1
+	var v := _ball.linear_velocity
+	_ball.linear_velocity = Vector2(v.x * 0.7, -950.0)
+	_boost_grace_until = Time.get_ticks_msec() + 250
+	app.feedback.select()
+	_update_hud()
+
+
 func update_aim_line() -> void:
 	if not _aiming or not _dragging:
 		return
@@ -535,6 +563,8 @@ func _release() -> void:
 	if _aim.length() < 24.0:
 		_aim_line.clear_points()
 		return
+	if _active_pad != null:
+		_active_pad.captured = true
 	_ball.freeze = false
 	_ball.sleeping = false
 	_ball.linear_velocity = (_aim * 5.2).limit_length(2200.0)
@@ -542,6 +572,18 @@ func _release() -> void:
 	_aiming = false
 	_aim_line.clear_points()
 	_hint.visible = false
+
+
+func show_screen(shown: bool) -> void:
+	visible = shown
+	# Camera2D двигает весь canvas layer 0, включая старый Journal.
+	# Поэтому камеру выключаем, когда игра не на экране.
+	if _camera != null:
+		_camera.enabled = shown
+	if _bg_layer != null:
+		_bg_layer.visible = shown
+	if _hud_layer != null:
+		_hud_layer.visible = shown
 
 
 func set_paused(paused: bool) -> void:

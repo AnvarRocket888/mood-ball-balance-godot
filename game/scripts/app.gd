@@ -19,6 +19,10 @@ var media: MediaService
 var tabs: Array[TabView] = []
 var current_tab := 0
 var play: PlayScreen
+var menu: SwingMenu
+var shop: SwingShopScreen
+var runs: SwingRunsScreen
+var history: SwingHistoryScreen
 
 var _root_background: ColorRect
 var _layout: VBoxContainer
@@ -92,7 +96,37 @@ func _ready() -> void:
 	add_child(play)
 	play.setup(self)
 	play.journal_requested.connect(func(): _show_journal(0))
-	_show_play()
+	play.menu_requested.connect(_show_menu)
+
+	menu = load("res://game/scenes/screens/swing_menu.tscn").instantiate()
+	menu.name = "Menu"
+	add_child(menu)
+	menu.setup(self)
+	menu.play_requested.connect(_show_game)
+	menu.shop_requested.connect(_show_shop)
+	menu.runs_requested.connect(_show_runs)
+	menu.history_requested.connect(_show_history)
+	menu.journal_requested.connect(func(): _show_journal(0))
+
+	shop = load("res://game/scenes/screens/swing_shop_screen.tscn").instantiate()
+	shop.name = "Shop"
+	add_child(shop)
+	shop.setup(self)
+	shop.back_requested.connect(_show_menu)
+
+	runs = load("res://game/scenes/screens/swing_runs_screen.tscn").instantiate()
+	runs.name = "Runs"
+	add_child(runs)
+	runs.setup(self)
+	runs.back_requested.connect(_show_menu)
+
+	history = load("res://game/scenes/screens/swing_history_screen.tscn").instantiate()
+	history.name = "History"
+	add_child(history)
+	history.setup(self)
+	history.back_requested.connect(_show_menu)
+
+	_show_menu()
 
 	_toast_layer = Control.new()
 	_toast_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -134,19 +168,64 @@ func tab_count() -> int:
 	return tabs.size()
 
 
-func _show_play() -> void:
+func _hide_game_screens() -> void:
+	menu.visible = false
+	shop.visible = false
+	runs.visible = false
+	history.visible = false
+	play.show_screen(false)
+	play.set_paused(true)
+
+
+func _show_menu() -> void:
+	_hide_game_screens()
 	_root_background.visible = false
 	_layout.visible = false
-	play.visible = true
+	menu.visible = true
+	menu.refresh()
+
+
+func _show_game() -> void:
+	_hide_game_screens()
+	_root_background.visible = false
+	_layout.visible = false
+	play.show_screen(true)
 	play.set_paused(false)
-	_select_bar(0)
+	play.start_game()
+
+
+func _show_shop() -> void:
+	_hide_game_screens()
+	_root_background.visible = false
+	_layout.visible = false
+	shop.visible = true
+	shop.refresh()
+
+
+func _show_runs() -> void:
+	_hide_game_screens()
+	_root_background.visible = false
+	_layout.visible = false
+	runs.visible = true
+	runs.refresh()
+
+
+func _show_history() -> void:
+	_hide_game_screens()
+	_root_background.visible = false
+	_layout.visible = false
+	history.visible = true
+	history.refresh()
+
+
+func _show_play() -> void:
+	_show_game()
 
 
 func _show_journal(index: int) -> void:
 	if index < 0 or index >= tabs.size():
 		return
-	play.visible = false
-	play.set_paused(true)
+	_hide_game_screens()
 	_root_background.visible = true
 	_layout.visible = true
 	_set_journal_tab(index)
@@ -163,7 +242,7 @@ func _on_tab_bar(index: int) -> void:
 	if _bar_guard:
 		return
 	if index == 0:
-		_show_play()
+		_show_menu()
 	else:
 		_show_journal(index - 1)
 

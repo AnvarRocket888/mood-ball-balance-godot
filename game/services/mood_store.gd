@@ -25,6 +25,10 @@ var sound_enabled := true
 var haptics_enabled := true
 var legacy_migration_done := false
 var swing_best := 0
+var swing_runs: Array[Dictionary] = []
+var swing_history: Array[Dictionary] = []
+var game_owned: Array[String] = []
+var game_selected: Dictionary = {}
 
 
 func load() -> void:
@@ -57,6 +61,16 @@ func load() -> void:
 	haptics_enabled = bool(settings.get("haptics", true))
 	legacy_migration_done = bool(data.get("legacy_migration_done", false))
 	swing_best = int(data.get("swing_best", 0))
+	swing_runs.clear()
+	for run in data.get("swing_runs", []):
+		if run is Dictionary:
+			swing_runs.append(run)
+	swing_history.clear()
+	for run in data.get("swing_history", []):
+		if run is Dictionary:
+			swing_history.append(run)
+	game_owned.assign(_strings(data.get("game_owned", [])))
+	game_selected = data.get("game_selected", {}).duplicate() if data.get("game_selected", {}) is Dictionary else {}
 
 
 func save() -> void:
@@ -88,6 +102,10 @@ func to_dict() -> Dictionary:
 		"atlas_unlocked": atlas_unlocked.duplicate(),
 		"legacy_migration_done": legacy_migration_done,
 		"swing_best": swing_best,
+		"swing_runs": swing_runs.duplicate(true),
+		"swing_history": swing_history.duplicate(true),
+		"game_owned": game_owned.duplicate(),
+		"game_selected": game_selected.duplicate(),
 		"settings": {
 			"sound": sound_enabled,
 			"haptics": haptics_enabled,
@@ -199,6 +217,24 @@ func unlock_constellation(id: String) -> bool:
 	return true
 
 
+func add_swing_run(score: int, date_iso: String) -> void:
+	var run := {"score": score, "date": date_iso}
+	swing_runs.append(run)
+	swing_runs.sort_custom(func(a, b): return int(a.score) > int(b.score))
+	if swing_runs.size() > 30:
+		swing_runs.resize(30)
+	swing_history.push_front(run)
+	if swing_history.size() > 100:
+		swing_history.resize(100)
+	save()
+
+
+func own_game_item(id: String) -> void:
+	if not game_owned.has(id):
+		game_owned.append(id)
+	save()
+
+
 func set_swing_best(value: int) -> void:
 	if value <= swing_best:
 		return
@@ -230,6 +266,10 @@ func _reset_fields() -> void:
 	haptics_enabled = true
 	legacy_migration_done = false
 	swing_best = 0
+	swing_runs.clear()
+	swing_history.clear()
+	game_owned.clear()
+	game_selected = {}
 
 
 func _strings(value) -> Array[String]:
