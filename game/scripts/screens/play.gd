@@ -21,10 +21,12 @@ var _best_label: Label
 var _stardust_label: Label
 var _game_over_panel: Control
 var _hazard_grace_until := 0
-var _arrow_left: AppButton
-var _arrow_right: AppButton
+var _arrow_left: Control
+var _arrow_right: Control
 var _left_held := false
 var _right_held := false
+var _touch_sides: Dictionary = {}
+var _mouse_side := 0
 var _background_texture: TextureRect
 var _bg_layer: CanvasLayer
 var _hud_layer: CanvasLayer
@@ -44,7 +46,6 @@ var _deepest := 620.0
 var _game_over := false
 var _awarded := false
 var _rng := RandomNumberGenerator.new()
-var _round_id := 0
 
 
 func setup(app_ref: GameApp) -> void:
@@ -292,33 +293,82 @@ func _build_arrows() -> void:
 	var bottom := maxf(UiScale.px(24), float(app.safe_area().bottom) + UiScale.px(12))
 	var side := UiScale.px(24)
 	var size := Vector2(UiScale.px(120), UiScale.px(110))
-	_arrow_left = AppButton.new()
-	_arrow_left.setup("←", "secondary")
-	_arrow_left.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	_arrow_left = _make_arrow("←")
 	_arrow_left.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_arrow_left.offset_left = side
 	_arrow_left.offset_right = side + size.x
 	_arrow_left.offset_top = -bottom - size.y
 	_arrow_left.offset_bottom = -bottom
-	_arrow_left.button_down.connect(func(): _left_held = true)
-	_arrow_left.button_up.connect(func(): _left_held = false)
 	_hud.add_child(_arrow_left)
 
-	_arrow_right = AppButton.new()
-	_arrow_right.setup("→", "secondary")
-	_arrow_right.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	_arrow_right = _make_arrow("→")
 	_arrow_right.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_arrow_right.offset_left = -side - size.x
 	_arrow_right.offset_right = -side
 	_arrow_right.offset_top = -bottom - size.y
 	_arrow_right.offset_bottom = -bottom
-	_arrow_right.button_down.connect(func(): _right_held = true)
-	_arrow_right.button_up.connect(func(): _right_held = false)
 	_hud.add_child(_arrow_right)
+	_sync_arrows()
+
+
+func _make_arrow(text: String) -> Control:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", AppTheme.secondary_button())
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_LARGE_TITLE)
+	label.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	panel.add_child(label)
+	return panel
+
+
+func _sync_arrows() -> void:
+	_left_held = _mouse_side < 0
+	_right_held = _mouse_side > 0
+	for touch_side in _touch_sides.values():
+		if touch_side < 0:
+			_left_held = true
+		elif touch_side > 0:
+			_right_held = true
+	if _arrow_left != null:
+		_arrow_left.modulate = Color(1, 1, 1, 1.0 if _left_held else 0.55)
+	if _arrow_right != null:
+		_arrow_right.modulate = Color(1, 1, 1, 1.0 if _right_held else 0.55)
+
+
+func _arrow_side(pos: Vector2) -> int:
+	if pos.y < _screen_h * 0.55:
+		return 0
+	return -1 if pos.x < _screen_w * 0.5 else 1
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _game_over:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var side := _arrow_side(event.position)
+			if side != 0:
+				_touch_sides[event.index] = side
+		else:
+			_touch_sides.erase(event.index)
+		_sync_arrows()
+	elif event is InputEventScreenDrag:
+		if _touch_sides.has(event.index):
+			var side := _arrow_side(event.position)
+			if side != 0:
+				_touch_sides[event.index] = side
+			_sync_arrows()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_side = _arrow_side(event.position) if event.pressed else 0
+		_sync_arrows()
 
 
 func _reset_round(keep_panel := false) -> void:
-	_round_id += 1
 	for node in _objects:
 		if is_instance_valid(node):
 			node.queue_free()
@@ -329,8 +379,9 @@ func _reset_round(keep_panel := false) -> void:
 	_game_over = false
 	_awarded = false
 	_hazard_grace_until = 0
-	_left_held = false
-	_right_held = false
+	_touch_sides.clear()
+	_mouse_side = 0
+	_sync_arrows()
 	_game_over_panel.visible = keep_panel
 	_arrow_left.visible = not keep_panel
 	_arrow_right.visible = not keep_panel
@@ -353,7 +404,7 @@ func _reset_round(keep_panel := false) -> void:
 func _physics_process(delta: float) -> void:
 	if _game_over:
 		return
-	var direction := int(_right_held) - int(_left_held)
+	var direction := BallControl.direction(_left_held, _right_held)
 	if Input.is_action_pressed("ui_left"):
 		direction -= 1
 	if Input.is_action_pressed("ui_right"):
@@ -361,6 +412,7 @@ func _physics_process(delta: float) -> void:
 	direction = clampi(direction, -1, 1)
 	var velocity := _ball.linear_velocity
 	velocity.x = BallControl.horizontal_velocity(velocity.x, direction, delta)
+	# shortcut: terminal fall speed 900; tune on device if pegs need faster impact.
 	velocity.y = minf(velocity.y, 900.0)
 	_ball.linear_velocity = velocity
 
@@ -457,8 +509,9 @@ func _finish_game(reason: String) -> void:
 	_game_over = true
 	_ball.set_deferred("freeze", true)
 	_ball.visible = false
-	_left_held = false
-	_right_held = false
+	_touch_sides.clear()
+	_mouse_side = 0
+	_sync_arrows()
 	_arrow_left.visible = false
 	_arrow_right.visible = false
 	_score += int(maxf(0.0, _deepest - _start_y) / 100.0)

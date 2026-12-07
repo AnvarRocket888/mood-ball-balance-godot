@@ -59,7 +59,7 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", AppColors.GRADIENT_END)
 	column.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "Slingshot through the stars"
+	subtitle.text = "Collect stars, dodge spikes"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
 	subtitle.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)

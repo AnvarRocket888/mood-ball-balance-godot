@@ -56,6 +56,10 @@ func test_ball_control(t) -> void:
 	t.nearly(control.horizontal_velocity(0.0, 1, 1.0), control.MAX_SPEED, 0.01, "right reaches max")
 	t.nearly(control.horizontal_velocity(0.0, -1, 1.0), -control.MAX_SPEED, 0.01, "left reaches max")
 	t.nearly(control.horizontal_velocity(control.MAX_SPEED, 1, 0.1), control.MAX_SPEED, 0.01, "clamps at max")
+	t.eq(control.direction(true, false), -1, "left direction")
+	t.eq(control.direction(false, true), 1, "right direction")
+	t.eq(control.direction(true, true), 0, "both arrows cancel")
+	t.eq(control.direction(false, false), 0, "no arrows idle")
 
 
 func test_pegs(t) -> void:

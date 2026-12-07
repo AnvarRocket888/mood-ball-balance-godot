@@ -49,7 +49,7 @@ free drag (the mechanic being removed).
   using `move_toward` for smooth acceleration.
 - Side walls keep the ball inside the shaft.
 - Generation: chunks contain pale pegs, yellow stars and red spikes. Spike count
-  grows with depth. Pegs and stars get sparser per area as depth grows.
+  grows with depth. Peg and star counts stay fixed per chunk.
 - Score = collected star values + depth bonus at death. Stardust = score / 10.
 - Spikes kill. Game over shows the result panel; a fresh world is prepared at
   the top behind it. Play Again starts the new run immediately.
