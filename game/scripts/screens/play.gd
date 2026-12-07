@@ -16,7 +16,6 @@ var _aim_line: Line2D
 var _trail: Line2D
 var _objects: Array[Node2D] = []
 var _start_pad: SwingPad
-var _active_pad: SwingPad
 
 var _hud: Control
 var _score_label: Label
@@ -305,7 +304,7 @@ func start_game() -> void:
 	_boost_grace_until = _hazard_grace_until
 
 
-func _reset_round() -> void:
+func _reset_round(keep_panel := false) -> void:
 	for node in _objects:
 		if is_instance_valid(node):
 			node.queue_free()
@@ -322,7 +321,7 @@ func _reset_round() -> void:
 	_awarded = false
 	_hazard_grace_until = 0
 	_boost_charges = 3
-	_game_over_panel.visible = false
+	_game_over_panel.visible = keep_panel
 	_hint.visible = true
 	_aim_line.clear_points()
 	_trail.clear_points()
@@ -333,7 +332,6 @@ func _reset_round() -> void:
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
 	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
 	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
-	_active_pad = _start_pad
 	_update_hud()
 	_generate_until(_ball.position.y + 3000.0)
 
@@ -421,7 +419,9 @@ func _check_pads() -> void:
 	for node in _objects:
 		if not is_instance_valid(node):
 			continue
-		if node is SwingPad and not node.captured:
+		if node is SwingPad and not node.armed and _ball.position.distance_to(node.position) > UiScale.px(90):
+			node.armed = true
+		if node is SwingPad and node.armed:
 			if _ball.position.distance_to(node.position) < UiScale.px(58):
 				node.capture()
 				return
@@ -458,18 +458,23 @@ func _on_score_collected(value: int) -> void:
 func _on_pad_caught(pad: SwingPad) -> void:
 	if _game_over:
 		return
-	pad.captured = true
-	_active_pad = pad
-	_ball.freeze = true
-	_ball.linear_velocity = Vector2.ZERO
-	_ball.position = pad.position + Vector2(0, -UiScale.px(28))
 	_aiming = true
 	_dragging = false
 	_aim = Vector2.ZERO
 	_aim_line.clear_points()
 	_hint.visible = true
-	_last_contact_y = _ball.position.y
+	# Сигнал Area2D приходит во время physics flush: тело меняем отложенно.
+	_apply_pad_capture.call_deferred(pad)
 	app.feedback.select()
+
+
+func _apply_pad_capture(pad: SwingPad) -> void:
+	if not is_instance_valid(pad):
+		return
+	_ball.freeze = true
+	_ball.linear_velocity = Vector2.ZERO
+	_ball.position = pad.position + Vector2(0, -UiScale.px(28))
+	_last_contact_y = _ball.position.y
 
 
 func _on_hazard_hit() -> void:
@@ -482,7 +487,7 @@ func _finish_game(reason: String) -> void:
 	if _game_over:
 		return
 	_game_over = true
-	_ball.freeze = true
+	_ball.set_deferred("freeze", true)
 	_ball.visible = false
 	_aim_line.clear_points()
 	_hint.visible = false
@@ -502,7 +507,18 @@ func _finish_game(reason: String) -> void:
 	_final_stardust.text = "+%d Stardust" % gain
 	_game_over_panel.visible = true
 	_update_hud()
+	# Нельзя менять физическое дерево прямо внутри body_entered.
+	call_deferred("_prepare_next_round")
 	app.feedback.warn()
+
+
+func _prepare_next_round() -> void:
+	if not _game_over:
+		return
+	_reset_round(true)
+	_game_over = true
+	_awarded = true
+	_game_over_panel.visible = true
 
 
 func _update_hud() -> void:
@@ -566,8 +582,6 @@ func _release() -> void:
 	if _aim.length() < 24.0:
 		_aim_line.clear_points()
 		return
-	if _active_pad != null:
-		_active_pad.captured = true
 	_ball.freeze = false
 	_ball.sleeping = false
 	_ball.linear_velocity = (_aim * 5.2).limit_length(2200.0)

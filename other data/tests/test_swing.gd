@@ -42,3 +42,25 @@ func run(t) -> void:
 	t.eq(store.swing_runs.size(), 0, "runs reset")
 	t.eq(store.swing_history.size(), 0, "history reset")
 	t.eq(store.game_owned.size(), 0, "owned reset")
+	test_pads_and_pegs(t)
+
+
+func test_pads_and_pegs(t) -> void:
+	var pad := SwingPad.new()
+	t.root.add_child(pad)
+	var caught: Array = []
+	pad.caught.connect(func(_pad): caught.append(true))
+	t.ok(pad.armed, "pad armed")
+	pad.capture()
+	t.ok(not pad.armed, "pad disarmed after capture")
+	pad.capture()
+	t.eq(caught.size(), 1, "pad cannot recapture while armed is false")
+	pad.armed = true
+	pad.capture()
+	t.eq(caught.size(), 2, "pad rearmed")
+	pad.queue_free()
+
+	var peg := SwingPeg.new()
+	t.root.add_child(peg)
+	t.ok(peg.physics_material_override.bounce < 0.8, "peg bounce is soft")
+	peg.queue_free()

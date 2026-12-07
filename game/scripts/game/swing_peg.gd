@@ -6,7 +6,7 @@ extends StaticBody2D
 
 func _ready() -> void:
 	var material := PhysicsMaterial.new()
-	material.bounce = 1.05
+	material.bounce = 0.6
 	material.friction = 0.05
 	physics_material_override = material
 	var shape := CollisionShape2D.new()
