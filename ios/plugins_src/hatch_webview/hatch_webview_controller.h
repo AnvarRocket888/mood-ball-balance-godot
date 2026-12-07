@@ -17,6 +17,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setCustomUserAgent:(nullable NSString *)userAgent;
 /// Блокировка: в web-режиме кнопка закрытия скрыта, свайп-закрытие запрещено.
 - (void)setLocked:(BOOL)locked;
+/// Белый фон для светлых страниц (политика). По умолчанию чёрный.
+- (void)setWhiteBackground:(BOOL)white;
 - (nullable NSURL *)currentURL;
 
 @end

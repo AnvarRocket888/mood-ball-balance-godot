@@ -23,6 +23,8 @@ HatchWebViewController *g_controller = nil;
 std::string g_user_agent_suffix;
 // Блокировка web-режима: закрытие запрещено (кнопка скрыта, close игнорируется).
 bool g_locked = false;
+// Белый фон для страниц со светлым контентом (политика).
+bool g_white_background = false;
 
 UIViewController *top_view_controller() {
 	UIWindow *keyWindow = nil;
@@ -85,6 +87,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("is_open"), &HatchWebView::is_open);
 		ClassDB::bind_method(D_METHOD("set_user_agent", "user_agent"), &HatchWebView::set_user_agent);
 		ClassDB::bind_method(D_METHOD("set_locked", "locked"), &HatchWebView::set_locked);
+		ClassDB::bind_method(D_METHOD("set_white_background", "white"), &HatchWebView::set_white_background);
 		ClassDB::bind_method(D_METHOD("get_current_url"), &HatchWebView::get_current_url);
 		ClassDB::bind_method(D_METHOD("take_events"), &HatchWebView::take_events);
 	}
@@ -110,6 +113,7 @@ public:
 				: [NSString stringWithUTF8String:g_user_agent_suffix.c_str()];
 			[controller setCustomUserAgent:agent];
 			[controller setLocked:g_locked];
+			[controller setWhiteBackground:g_white_background];
 			controller.onClose = ^{
 				g_webview_events.push_json(hatch::make_event("closed", {}));
 				g_controller = nil;
@@ -165,6 +169,15 @@ public:
 			}
 			NSString *agent = agent_text.empty() ? nil : [NSString stringWithUTF8String:agent_text.c_str()];
 			[g_controller setCustomUserAgent:agent];
+		});
+	}
+
+	void set_white_background(bool p_white) {
+		hatch::run_on_main([p_white]() {
+			g_white_background = p_white;
+			if (g_controller) {
+				[g_controller setWhiteBackground:p_white];
+			}
 		});
 	}
 

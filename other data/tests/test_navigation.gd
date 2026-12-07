@@ -23,6 +23,7 @@ func run(t) -> void:
 	t.ok(app.shop != null, "shop exists")
 	t.ok(app.runs != null, "runs exists")
 	t.ok(app.history != null, "history exists")
+	t.ok(app.menu.has_signal("policy_requested"), "policy signal")
 	app._show_menu()
 	t.ok(app.menu.visible and not app.play.visible, "menu shown")
 	app._show_shop()

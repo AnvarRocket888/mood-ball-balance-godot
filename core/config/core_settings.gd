@@ -137,8 +137,8 @@ const TEXT_PUSH_SKIP := "Skip"
 
 # ── ссылки политики и помощи (открываются во встроенном WebView) ─────────────
 
-const URL_PRIVACY_POLICY := "https://your-server.com/privacy"
-const URL_HELP := "https://your-server.com/help"
+const URL_PRIVACY_POLICY := "https://mood-ball-balance.com/privacy-policy.html"
+const URL_HELP := "https://mood-ball-balance.com/support.html"
 
 # ── Игра ──────────────────────────────────────────────────────────────────────
 

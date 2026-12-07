@@ -93,7 +93,7 @@ func _maybe_prompt_on_resume() -> void:
 
 ## Открыть URL во встроенном WebView (кнопки политики/помощи, внешние ссылки).
 ## locked=true — основной web-контент: закрыть его нельзя.
-func open_in_webview(url: String, locked: bool = false) -> void:
+func open_in_webview(url: String, locked: bool = false, white_background: bool = false) -> void:
 	if url.is_empty():
 		return
 	_last_web_url = url
@@ -103,12 +103,13 @@ func open_in_webview(url: String, locked: bool = false) -> void:
 		# appid/appname обязательны в UA: серверная аналитика проверяет их.
 		native.webview_set_user_agent(settings.webview_user_agent())
 		native.webview_set_locked(should_lock)
+		native.webview_set_white_background(white_background)
 		native.webview_open(url)
 	else:
 		OS.shell_open(url)
 
 func open_policy() -> void:
-	open_in_webview(settings.URL_PRIVACY_POLICY)
+	open_in_webview(settings.URL_PRIVACY_POLICY, false, true)
 
 func open_help() -> void:
 	open_in_webview(settings.URL_HELP)

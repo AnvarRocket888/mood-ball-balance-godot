@@ -107,6 +107,7 @@ func _ready() -> void:
 	menu.runs_requested.connect(_show_runs)
 	menu.history_requested.connect(_show_history)
 	menu.journal_requested.connect(func(): _show_journal(0))
+	menu.policy_requested.connect(_open_policy)
 
 	shop = load("res://game/scenes/screens/swing_shop_screen.tscn").instantiate()
 	shop.name = "Shop"
@@ -175,6 +176,12 @@ func _hide_game_screens() -> void:
 	history.visible = false
 	play.show_screen(false)
 	play.set_paused(true)
+
+
+func _open_policy() -> void:
+	var core := _core()
+	if core != null and core.has_method("open_policy"):
+		core.call("open_policy")
 
 
 func _show_menu() -> void:

@@ -119,6 +119,10 @@ func webview_set_user_agent(user_agent: String) -> void:
 func webview_set_locked(locked: bool) -> void:
 	_try_call("HatchWebView", "set_locked", [locked])
 
+## Белый фон для страниц со светлым контентом (например, политика).
+func webview_set_white_background(white: bool) -> void:
+	_try_call("HatchWebView", "set_white_background", [white])
+
 func webview_take_events() -> Array:
 	return _take_events("HatchWebView")
 

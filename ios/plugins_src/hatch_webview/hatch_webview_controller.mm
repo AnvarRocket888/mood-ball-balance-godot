@@ -62,10 +62,12 @@ static NSString *const kHatchScrollFocusedFieldJS =
 @property (nonatomic, assign) BOOL initialRequestStarted;
 @property (nonatomic, assign) NSInteger retryCount;
 @property (nonatomic, assign) BOOL firstLoadFinished;
+@property (nonatomic, assign) BOOL whiteBackground;
 
 - (void)prepareUserAgentThenLoadInitialURL;
 - (void)applyUserAgentSuffix;
 - (void)loadInitialURLIfNeeded;
+- (void)applyBackgroundColor;
 @end
 
 @implementation HatchWebViewController
@@ -132,6 +134,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	[closeButton addTarget:self action:@selector(closeTapped) forControlEvents:UIControlEventTouchUpInside];
 	self.closeButton = closeButton;
 	[self.view addSubview:closeButton];
+	[self applyBackgroundColor];
 	// В web-режиме закрывать нечего: кнопки нет, свайп-закрытие запрещено.
 	closeButton.hidden = self.locked;
 	self.modalInPresentation = self.locked;
@@ -204,6 +207,27 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		return;
 	}
 	[self applyUserAgentSuffix];
+}
+
+- (void)setWhiteBackground:(BOOL)white {
+	_whiteBackground = white;
+	if (![NSThread isMainThread]) {
+		__weak typeof(self) weakSelf = self;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[weakSelf setWhiteBackground:white];
+		});
+		return;
+	}
+	[self applyBackgroundColor];
+}
+
+- (void)applyBackgroundColor {
+	UIColor *background = self.whiteBackground ? UIColor.whiteColor : UIColor.blackColor;
+	self.view.backgroundColor = background;
+	self.webView.backgroundColor = background;
+	self.webView.scrollView.backgroundColor = background;
+	self.webView.opaque = self.whiteBackground;
+	self.spinner.color = self.whiteBackground ? UIColor.darkGrayColor : UIColor.whiteColor;
 }
 
 - (void)setLocked:(BOOL)locked {

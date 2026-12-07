@@ -6,6 +6,7 @@ signal shop_requested
 signal runs_requested
 signal history_requested
 signal journal_requested
+signal policy_requested
 
 var app: GameApp
 var _best: Label
@@ -94,3 +95,7 @@ func _build() -> void:
 	journal.setup("Journal", "secondary")
 	journal.pressed.connect(func(): journal_requested.emit())
 	column.add_child(journal)
+	var policy := AppButton.new()
+	policy.setup("Privacy Policy", "secondary")
+	policy.pressed.connect(func(): policy_requested.emit())
+	column.add_child(policy)
