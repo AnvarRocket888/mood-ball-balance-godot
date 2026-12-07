@@ -22,6 +22,9 @@ var _best_label: Label
 var _stardust_label: Label
 var _hint: Label
 var _game_over_panel: Control
+var _menu: Control
+var _menu_best: Label
+var _hazard_grace_until := 0
 var _final_score: Label
 var _final_best: Label
 var _final_stardust: Label
@@ -59,6 +62,7 @@ func setup(app_ref: GameApp) -> void:
 	_build_world()
 	_build_hud()
 	_reset_round()
+	_menu.visible = true
 
 
 func _build_background() -> void:
@@ -247,12 +251,79 @@ func _build_hud() -> void:
 	column.add_child(_final_stardust)
 	var again := AppButton.new()
 	again.setup("Play Again")
-	again.pressed.connect(_reset_round)
+	again.pressed.connect(_start_game)
 	column.add_child(again)
+	var menu_button := AppButton.new()
+	menu_button.setup("Menu", "secondary")
+	menu_button.pressed.connect(func():
+		_game_over_panel.visible = false
+		_menu.visible = true
+	)
+	column.add_child(menu_button)
 	var journal_button := AppButton.new()
 	journal_button.setup("Journal", "secondary")
 	journal_button.pressed.connect(func(): journal_requested.emit())
 	column.add_child(journal_button)
+	_build_menu()
+
+
+func _build_menu() -> void:
+	_menu = Control.new()
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud.add_child(_menu)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.06, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(center)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(UiScale.px(320), 0)
+	card.add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY, 0.96))
+	center.add_child(card)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", int(UiScale.px(20)))
+	margin.add_theme_constant_override("margin_right", int(UiScale.px(20)))
+	margin.add_theme_constant_override("margin_top", int(UiScale.px(24)))
+	margin.add_theme_constant_override("margin_bottom", int(UiScale.px(24)))
+	card.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", int(UiScale.px(10)))
+	margin.add_child(column)
+	var title := Label.new()
+	title.text = "SWING"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_color_override("font_color", AppColors.GRADIENT_END)
+	column.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Slingshot through the stars"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	subtitle.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	column.add_child(subtitle)
+	_menu_best = Label.new()
+	_menu_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu_best.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_menu_best.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	column.add_child(_menu_best)
+	var play_button := AppButton.new()
+	play_button.setup("Play")
+	play_button.pressed.connect(_start_game)
+	column.add_child(play_button)
+	var journal_button := AppButton.new()
+	journal_button.setup("Journal", "secondary")
+	journal_button.pressed.connect(func(): journal_requested.emit())
+	column.add_child(journal_button)
+
+
+func _start_game() -> void:
+	_menu.visible = false
+	_reset_round()
+	_hazard_grace_until = Time.get_ticks_msec() + 800
 
 
 func _reset_round() -> void:
@@ -270,6 +341,7 @@ func _reset_round() -> void:
 	_aim = Vector2.ZERO
 	_game_over = false
 	_awarded = false
+	_hazard_grace_until = 0
 	_game_over_panel.visible = false
 	_hint.visible = true
 	_aim_line.clear_points()
@@ -282,6 +354,8 @@ func _reset_round() -> void:
 	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
 	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
 	_update_hud()
+	if _menu_best != null:
+		_menu_best.text = "Best %d" % int(app.store.swing_best)
 	_generate_until(_ball.position.y + 3000.0)
 
 
@@ -388,6 +462,8 @@ func _on_pad_caught(pad: SwingPad) -> void:
 
 
 func _on_hazard_hit() -> void:
+	if Time.get_ticks_msec() < _hazard_grace_until:
+		return
 	_finish_game("A dark star got you.")
 
 
@@ -461,7 +537,7 @@ func _release() -> void:
 		return
 	_ball.freeze = false
 	_ball.sleeping = false
-	_ball.linear_velocity = (_aim * 3.6).limit_length(1500.0)
+	_ball.linear_velocity = (_aim * 5.2).limit_length(2200.0)
 	_last_contact_y = _ball.position.y
 	_aiming = false
 	_aim_line.clear_points()
