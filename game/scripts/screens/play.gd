@@ -10,7 +10,7 @@ const CHUNK_HEIGHT := 650.0
 var app: GameApp
 
 var _world: Node2D
-var _camera: Camera2D
+var _world_layer: CanvasLayer
 var _ball: RigidBody2D
 var _aim_line: Line2D
 var _trail: Line2D
@@ -39,6 +39,7 @@ var _final_reason: Label
 
 var _screen_w := 1080.0
 var _screen_h := 1920.0
+var _cam_y := 620.0
 var _start_y := 620.0
 var _next_y := 1100.0
 var _score := 0
@@ -112,12 +113,11 @@ func _build_background() -> void:
 
 
 func _build_world() -> void:
+	_world_layer = CanvasLayer.new()
+	_world_layer.layer = 1
+	add_child(_world_layer)
 	_world = Node2D.new()
-	add_child(_world)
-	_camera = Camera2D.new()
-	_camera.position = Vector2(_screen_w / 2.0, _start_y)
-	_camera.enabled = true
-	_world.add_child(_camera)
+	_world_layer.add_child(_world)
 
 	for x in [40.0, _screen_w - 40.0]:
 		var wall := StaticBody2D.new()
@@ -190,32 +190,40 @@ func _build_hud() -> void:
 	top_margin.offset_top = maxf(UiScale.px(12), float(app.safe_area().top))
 	top_margin.offset_bottom = top_margin.offset_top + UiScale.px(56)
 	_hud.add_child(top_margin)
+	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_margin.add_child(row)
 
 	var stats := VBoxContainer.new()
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.add_theme_constant_override("separation", 0)
 	row.add_child(stats)
 	_score_label = Label.new()
+	_score_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_score_label.text = "0"
 	_score_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
 	_score_label.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	stats.add_child(_score_label)
 	_best_label = Label.new()
+	_best_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_best_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_best_label.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
 	stats.add_child(_best_label)
 
 	var spacer := Control.new()
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 
 	_stardust_label = Label.new()
+	_stardust_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stardust_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_stardust_label.add_theme_color_override("font_color", AppColors.GRADIENT_END)
 	row.add_child(_stardust_label)
 
 	_boost_label = Label.new()
+	_boost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boost_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	_boost_label.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 	stats.add_child(_boost_label)
@@ -228,6 +236,7 @@ func _build_hud() -> void:
 	row.add_child(journal)
 
 	_hint = Label.new()
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.text = "Drag anywhere and release to launch"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -342,7 +351,8 @@ func _reset_round(keep_panel := false) -> void:
 	_ball.linear_velocity = Vector2.ZERO
 	_ball.angular_velocity = 0.0
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
-	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
+	_cam_y = _start_y + _screen_h * 0.16
+	_world.position = Vector2(0.0, _screen_h / 2.0 - _cam_y)
 	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
 	_active_pad = _start_pad
 	_update_hud()
@@ -353,8 +363,9 @@ func _process(delta: float) -> void:
 	if _game_over:
 		return
 	_deepest = maxf(_deepest, _ball.position.y)
-	var target := Vector2(_screen_w / 2.0, _ball.position.y + _screen_h * 0.16)
-	_camera.position = _camera.position.lerp(target, minf(1.0, delta * 5.0))
+	var target_y := _ball.position.y + _screen_h * 0.16
+	_cam_y = lerpf(_cam_y, target_y, minf(1.0, delta * 5.0))
+	_world.position.y = _screen_h / 2.0 - _cam_y
 
 	if _ball.linear_velocity.length() > 40.0:
 		_trail.add_point(_ball.position)
@@ -449,7 +460,7 @@ func _spawn_hazard(pos: Vector2) -> void:
 
 
 func _cleanup() -> void:
-	var limit := _camera.position.y - _screen_h
+	var limit := _cam_y - _screen_h
 	for i in range(_objects.size() - 1, -1, -1):
 		var node = _objects[i]
 		if not is_instance_valid(node):
@@ -623,8 +634,8 @@ func show_screen(shown: bool) -> void:
 	visible = shown
 	# Camera2D двигает весь canvas layer 0, включая старый Journal.
 	# Поэтому камеру выключаем, когда игра не на экране.
-	if _camera != null:
-		_camera.enabled = shown
+	if _world_layer != null:
+		_world_layer.visible = shown
 	if _bg_layer != null:
 		_bg_layer.visible = shown
 	if _hud_layer != null:
