@@ -4,13 +4,14 @@ extends PanelContainer
 signal continued
 
 var _title: Label
-var _chips: HFlowContainer
+var _chips: GridContainer
 var _tags: Array[String] = []
 var _selected: Array[String] = []
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(UiScale.px(320), 0)
+	custom_minimum_size = Vector2(UiScale.px(330), 0)
+	add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY, 0.95))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", int(UiScale.px(18)))
 	margin.add_theme_constant_override("margin_right", int(UiScale.px(18)))
@@ -32,7 +33,10 @@ func _ready() -> void:
 	prompt.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	prompt.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 	column.add_child(prompt)
-	_chips = HFlowContainer.new()
+	_chips = GridContainer.new()
+	_chips.columns = 4
+	_chips.add_theme_constant_override("h_separation", int(UiScale.px(6)))
+	_chips.add_theme_constant_override("v_separation", int(UiScale.px(6)))
 	column.add_child(_chips)
 	var button := AppButton.new()
 	button.text = AppStrings.STARDUST_DROP_CONTINUE
@@ -48,6 +52,7 @@ func setup(reward: int) -> void:
 	for tag in MoodTags.all():
 		var chip := TagChip.new()
 		_chips.add_child(chip)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.setup(tag, false)
 		chip.toggled.connect(func(on: bool):
 			if on:

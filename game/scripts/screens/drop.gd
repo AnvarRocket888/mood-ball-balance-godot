@@ -12,8 +12,6 @@ var _board: DropBoard
 var _card: RewardCard
 var _skip_button: Button
 var _meta: Label
-var _tween: Tween
-var _path: Array[int] = []
 var _bin := 4
 var _landed := false
 
@@ -25,7 +23,6 @@ func setup(app_ref: GameApp, entry_ref: MoodEntry, number: int, balance: int) ->
 	balance_before = balance
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
-	_start()
 
 
 func _build() -> void:
@@ -57,10 +54,16 @@ func _build() -> void:
 	meta.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
 	column.add_child(meta)
 
+	var board_margin := MarginContainer.new()
+	board_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_margin.add_theme_constant_override("margin_left", int(UiScale.px(16)))
+	board_margin.add_theme_constant_override("margin_right", int(UiScale.px(16)))
+	column.add_child(board_margin)
 	_board = DropBoard.new()
 	_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board.ball_texture = load(Emotion.ball_asset(entry.emotion))
-	column.add_child(_board)
+	_board.landed.connect(_on_landed)
+	board_margin.add_child(_board)
 
 	_skip_button = Button.new()
 	_skip_button.text = AppStrings.STARDUST_DROP_SKIP
@@ -85,30 +88,12 @@ func _build() -> void:
 	_card.continued.connect(_finish)
 	card_center.add_child(_card)
 
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	_path = DropModel.path(rng)
-	_bin = DropModel.bin_for(_path)
-	_board.setup(_path, _bin)
-
-
-func _start() -> void:
-	_tween = create_tween()
-	_tween.tween_interval(0.5)
-	for i in 8:
-		_tween.tween_method(
-			func(value: float): _board.set_progress(value),
-			float(i) / 8.0,
-			float(i + 1) / 8.0,
-			0.22,
-		)
-	_tween.tween_callback(_land)
-
-
 func _skip() -> void:
-	if _tween != null:
-		_tween.kill()
-	_board.set_progress(1.0)
+	_board.skip()
+
+
+func _on_landed(index: int) -> void:
+	_bin = index
 	_land()
 
 

@@ -119,37 +119,36 @@ func _refresh() -> void:
 		if QuestService.is_complete(quest.id, today):
 			done += 1
 	var quests_card := Button.new()
-	quests_card.custom_minimum_size = Vector2(0, UiScale.px(64))
+	quests_card.custom_minimum_size = Vector2(0, UiScale.px(74))
 	quests_card.add_theme_stylebox_override("normal", AppTheme.card_style())
 	quests_card.add_theme_stylebox_override("hover", AppTheme.card_style(AppColors.PRIMARY))
 	quests_card.add_theme_stylebox_override("pressed", AppTheme.card_style(AppColors.PRIMARY))
 	quests_card.pressed.connect(func(): app.push(app.current_tab, load("res://game/scenes/screens/quests.tscn")))
+	var quests_center := CenterContainer.new()
+	quests_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	quests_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quests_card.add_child(quests_center)
 	var quests_row := HBoxContainer.new()
-	quests_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	quests_row.offset_left = UiScale.px(14)
-	quests_row.offset_right = -UiScale.px(14)
 	quests_row.add_theme_constant_override("separation", int(UiScale.px(10)))
 	quests_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quests_card.add_child(quests_row)
+	quests_center.add_child(quests_row)
 	var quests_icon := IconLabel.new()
 	quests_icon.setup(Icons.SQUARE_LIST_FILL, AppTextStyles.SIZE_HEADLINE, AppColors.GRADIENT_END)
 	quests_row.add_child(quests_icon)
 	var quests_column := VBoxContainer.new()
-	quests_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quests_row.add_child(quests_column)
 	var quests_title := Label.new()
 	quests_title.text = AppStrings.QUESTS_PREVIEW_HEADING
+	quests_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quests_title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
 	quests_title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
 	quests_column.add_child(quests_title)
 	var quests_caption := Label.new()
 	quests_caption.text = AppStrings.quests_completed_count(done, QuestCatalog.DEFINITIONS.size())
+	quests_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quests_caption.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
 	quests_caption.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
 	quests_column.add_child(quests_caption)
-	var chevron := IconLabel.new()
-	chevron.setup(Icons.CHEVRON_FORWARD, AppTextStyles.SIZE_BODY, AppColors.TEXT_TERTIARY)
-	quests_row.add_child(chevron)
 	_body.add_child(quests_card)
 
 	var achievements_heading := Label.new()
