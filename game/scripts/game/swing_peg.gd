@@ -6,12 +6,12 @@ extends StaticBody2D
 
 func _ready() -> void:
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.6
-	material.friction = 0.05
+	material.bounce = 0.95
+	material.friction = 0.0
 	physics_material_override = material
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = UiScale.px(16)
+	circle.radius = UiScale.px(12)
 	shape.shape = circle
 	add_child(shape)
 

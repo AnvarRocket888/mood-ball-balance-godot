@@ -60,10 +60,11 @@ func test_ball_control(t) -> void:
 	t.eq(control.direction(false, true), 1, "right direction")
 	t.eq(control.direction(true, true), 0, "both arrows cancel")
 	t.eq(control.direction(false, false), 0, "no arrows idle")
+	t.ok(control.MAX_SPEED >= 1300.0, "horizontal speed raised")
 
 
 func test_pegs(t) -> void:
 	var peg := SwingPeg.new()
 	peg._ready()
-	t.ok(peg.physics_material_override.bounce < 0.8, "peg bounce is soft")
+	t.ok(peg.physics_material_override.bounce >= 0.9, "peg bounce is bouncy")
 	peg.free()

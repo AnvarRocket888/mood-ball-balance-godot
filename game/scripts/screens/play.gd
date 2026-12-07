@@ -6,7 +6,7 @@ signal menu_requested
 
 const GRAVITY_BOOST := 1.0
 const CHUNK_HEIGHT := 650.0
-const MAX_FALL_SPEED := 700.0
+const MAX_FALL_SPEED := 950.0
 const START_FALL_SPEED := 180.0
 
 var app: GameApp
@@ -144,7 +144,7 @@ func _spawn_ball() -> void:
 	_ball.linear_damp = 0.15
 	_ball.continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.42
+	material.bounce = 0.55
 	material.friction = 0.1
 	_ball.physics_material_override = material
 	var shape := CollisionShape2D.new()
@@ -397,7 +397,7 @@ func _reset_round(keep_panel := false) -> void:
 	_ball.linear_velocity = Vector2(0.0, START_FALL_SPEED)
 	_ball.angular_velocity = 0.0
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
-	_cam_y = _start_y + _screen_h * 0.16
+	_cam_y = _start_y + _screen_h * 0.10
 	_camera.position = Vector2(_screen_w / 2.0, _cam_y)
 	_update_hud()
 	_generate_until(_ball.position.y + 3000.0)
@@ -422,11 +422,9 @@ func _process(delta: float) -> void:
 	if _game_over:
 		return
 	_deepest = maxf(_deepest, _ball.position.y)
-	# Сначала шар видимо падает вниз, и только у нижней трети экрана
-	# мир начинает ехать за ним.
-	var start_cam := _start_y + _screen_h * 0.16
-	var target_y := maxf(start_cam, _ball.position.y - _screen_h * 0.20)
-	_cam_y = lerpf(_cam_y, target_y, minf(1.0, delta * 5.0))
+	# Камера плавно следует за шаром.
+	var target_y := _ball.position.y + _screen_h * 0.10
+	_cam_y = lerpf(_cam_y, target_y, minf(1.0, delta * 12.0))
 	_camera.position.y = _cam_y
 
 	if _ball.linear_velocity.length() > 40.0:
