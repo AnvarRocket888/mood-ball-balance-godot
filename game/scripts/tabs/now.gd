@@ -52,7 +52,8 @@ func _build() -> void:
 	bar.add_child(title)
 	var badge_host := MarginContainer.new()
 	badge_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	badge_host.add_theme_constant_override("margin_right", int(UiScale.px(8)))
+	badge_host.add_theme_constant_override("margin_right", int(UiScale.px(24)))
+	badge_host.add_theme_constant_override("margin_top", int(UiScale.px(4)))
 	badge_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(badge_host)
 	var badge_row := HBoxContainer.new()
