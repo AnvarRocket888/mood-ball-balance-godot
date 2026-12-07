@@ -421,7 +421,10 @@ func _process(delta: float) -> void:
 	if _game_over:
 		return
 	_deepest = maxf(_deepest, _ball.position.y)
-	var target_y := _ball.position.y + _screen_h * 0.16
+	# Сначала шар видимо падает вниз, и только у нижней трети экрана
+	# мир начинает ехать за ним.
+	var start_cam := _start_y + _screen_h * 0.16
+	var target_y := maxf(start_cam, _ball.position.y - _screen_h * 0.20)
 	_cam_y = lerpf(_cam_y, target_y, minf(1.0, delta * 5.0))
 	_world.position.y = _screen_h / 2.0 - _cam_y
 
