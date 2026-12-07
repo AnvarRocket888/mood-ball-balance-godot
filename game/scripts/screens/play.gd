@@ -16,6 +16,7 @@ var _aim_line: Line2D
 var _trail: Line2D
 var _objects: Array[Node2D] = []
 var _start_pad: SwingPad
+var _active_pad: SwingPad
 
 var _hud: Control
 var _score_label: Label
@@ -51,6 +52,7 @@ var _aim := Vector2.ZERO
 var _game_over := false
 var _awarded := false
 var _rng := RandomNumberGenerator.new()
+var _round_id := 0
 
 
 func setup(app_ref: GameApp) -> void:
@@ -144,6 +146,9 @@ func _build_world() -> void:
 	_aim_line.z_index = 2
 	_world.add_child(_aim_line)
 
+
+
+func _spawn_ball() -> void:
 	_ball = RigidBody2D.new()
 	_ball.add_to_group("swing_ball")
 	_ball.gravity_scale = GRAVITY_BOOST
@@ -161,8 +166,7 @@ func _build_world() -> void:
 	var sprite := Sprite2D.new()
 	var texture: Texture2D = load(_selected_skin())
 	sprite.texture = texture
-	var diameter := UiScale.px(54)
-	sprite.scale = Vector2.ONE * (diameter / float(texture.get_width()))
+	sprite.scale = Vector2.ONE * (UiScale.px(54) / float(texture.get_width()))
 	_ball.add_child(sprite)
 	_ball_sprite = sprite
 	_world.add_child(_ball)
@@ -306,6 +310,7 @@ func start_game() -> void:
 
 
 func _reset_round(keep_panel := false) -> void:
+	_round_id += 1
 	for node in _objects:
 		if is_instance_valid(node):
 			node.queue_free()
@@ -328,6 +333,10 @@ func _reset_round(keep_panel := false) -> void:
 	_hint.visible = true
 	_aim_line.clear_points()
 	_trail.clear_points()
+	if is_instance_valid(_ball):
+		_ball.collision_layer = 0
+		_ball.queue_free()
+	_spawn_ball()
 	_ball.visible = true
 	_ball.freeze = true
 	_ball.linear_velocity = Vector2.ZERO
@@ -335,6 +344,7 @@ func _reset_round(keep_panel := false) -> void:
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
 	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
 	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
+	_active_pad = _start_pad
 	_update_hud()
 	_generate_until(_ball.position.y + 3000.0)
 
@@ -461,6 +471,11 @@ func _on_score_collected(value: int) -> void:
 func _on_pad_caught(pad: SwingPad) -> void:
 	if _game_over:
 		return
+	if _aiming:
+		# Шар уже стоит на рогатке; чужой сигнал не должен её тратить.
+		pad.armed = true
+		return
+	_active_pad = pad
 	_aiming = true
 	_dragging = false
 	_aim = Vector2.ZERO
@@ -469,12 +484,12 @@ func _on_pad_caught(pad: SwingPad) -> void:
 	_aim_line.clear_points()
 	_hint.visible = true
 	# Сигнал Area2D приходит во время physics flush: тело меняем отложенно.
-	_apply_pad_capture.call_deferred(pad)
+	_apply_pad_capture.call_deferred(pad, _round_id)
 	app.feedback.select()
 
 
-func _apply_pad_capture(pad: SwingPad) -> void:
-	if not is_instance_valid(pad):
+func _apply_pad_capture(pad: SwingPad, round_id: int) -> void:
+	if round_id != _round_id or not is_instance_valid(pad):
 		return
 	_ball.freeze = true
 	_ball.linear_velocity = Vector2.ZERO
@@ -593,6 +608,8 @@ func _release() -> void:
 	if _aim.length() < 24.0:
 		_aim_line.clear_points()
 		return
+	if _active_pad != null and is_instance_valid(_active_pad):
+		_active_pad.armed = false
 	_ball.freeze = false
 	_ball.sleeping = false
 	_ball.linear_velocity = (_aim * 5.2).limit_length(2200.0)
