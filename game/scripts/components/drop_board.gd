@@ -162,7 +162,7 @@ func _draw() -> void:
 		draw_line(Vector2(x, bin_top), Vector2(x, size.y), Color(AppColors.BORDER, 0.7), 1.0)
 		draw_string(
 			font,
-			Vector2(x + bin_width / 2.0, size.y - UiScale.px(14)),
+			Vector2(x, size.y - UiScale.px(14)),
 			str(DropModel.REWARDS[i]),
 			HORIZONTAL_ALIGNMENT_CENTER,
 			bin_width,
