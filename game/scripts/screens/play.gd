@@ -46,6 +46,7 @@ var _last_contact_y := 620.0
 var _aiming := true
 var _dragging := false
 var _pointer := Vector2.ZERO
+var _drag_start := Vector2.ZERO
 var _aim := Vector2.ZERO
 var _game_over := false
 var _awarded := false
@@ -223,7 +224,7 @@ func _build_hud() -> void:
 	row.add_child(journal)
 
 	_hint = Label.new()
-	_hint.text = "Drag the ball and release to launch"
+	_hint.text = "Drag anywhere and release to launch"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hint.offset_bottom = -UiScale.px(28)
@@ -317,6 +318,8 @@ func _reset_round(keep_panel := false) -> void:
 	_aiming = true
 	_dragging = false
 	_aim = Vector2.ZERO
+	_pointer = Vector2.ZERO
+	_drag_start = Vector2.ZERO
 	_game_over = false
 	_awarded = false
 	_hazard_grace_until = 0
@@ -461,6 +464,8 @@ func _on_pad_caught(pad: SwingPad) -> void:
 	_aiming = true
 	_dragging = false
 	_aim = Vector2.ZERO
+	_pointer = Vector2.ZERO
+	_drag_start = Vector2.ZERO
 	_aim_line.clear_points()
 	_hint.visible = true
 	# Сигнал Area2D приходит во время physics flush: тело меняем отложенно.
@@ -542,6 +547,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_dragging = true
 			_pointer = event.position
+			_drag_start = event.position
 		elif _dragging:
 			_release()
 	elif event is InputEventMouseMotion and _dragging:
@@ -550,6 +556,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_dragging = true
 			_pointer = event.position
+			_drag_start = event.position
 		else:
 			_release()
 	elif event is InputEventScreenDrag and _dragging:
@@ -570,15 +577,19 @@ func _try_boost() -> void:
 func update_aim_line() -> void:
 	if not _aiming or not _dragging:
 		return
-	var ball_screen := _ball.position - _camera.position + get_viewport_rect().size / 2.0
-	_aim = (ball_screen - _pointer) * 2.0
+	_aim = (_drag_start - _pointer) * 2.0
 	if _aim.length() > 520.0:
 		_aim = _aim.normalized() * 520.0
 	_aim_line.points = PackedVector2Array([_ball.position, _ball.position + _aim * 1.4])
 
 
 func _release() -> void:
+	if _dragging:
+		_aim = (_drag_start - _pointer) * 2.0
+		if _aim.length() > 520.0:
+			_aim = _aim.normalized() * 520.0
 	_dragging = false
+	_drag_start = Vector2.ZERO
 	if _aim.length() < 24.0:
 		_aim_line.clear_points()
 		return
