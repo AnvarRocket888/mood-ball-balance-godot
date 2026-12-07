@@ -6,11 +6,13 @@ signal menu_requested
 
 const GRAVITY_BOOST := 1.0
 const CHUNK_HEIGHT := 650.0
+const MAX_FALL_SPEED := 700.0
+const START_FALL_SPEED := 180.0
 
 var app: GameApp
 
 var _world: Node2D
-var _world_layer: CanvasLayer
+var _camera: Camera2D
 var _ball: RigidBody2D
 var _trail: Line2D
 var _objects: Array[Node2D] = []
@@ -105,11 +107,12 @@ func _build_background() -> void:
 
 
 func _build_world() -> void:
-	_world_layer = CanvasLayer.new()
-	_world_layer.layer = 1
-	add_child(_world_layer)
 	_world = Node2D.new()
-	_world_layer.add_child(_world)
+	add_child(_world)
+	_camera = Camera2D.new()
+	_camera.position = Vector2(_screen_w / 2.0, _start_y)
+	_camera.enabled = true
+	_world.add_child(_camera)
 
 	for x in [40.0, _screen_w - 40.0]:
 		var wall := StaticBody2D.new()
@@ -346,7 +349,7 @@ func _arrow_side(pos: Vector2) -> int:
 	return -1 if pos.x < _screen_w * 0.5 else 1
 
 
-func _gui_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if _game_over:
 		return
 	if event is InputEventScreenTouch:
@@ -391,12 +394,11 @@ func _reset_round(keep_panel := false) -> void:
 		_ball.queue_free()
 	_spawn_ball()
 	_ball.visible = true
-	_ball.freeze = false
-	_ball.linear_velocity = Vector2.ZERO
+	_ball.linear_velocity = Vector2(0.0, START_FALL_SPEED)
 	_ball.angular_velocity = 0.0
 	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
 	_cam_y = _start_y + _screen_h * 0.16
-	_world.position = Vector2(0.0, _screen_h / 2.0 - _cam_y)
+	_camera.position = Vector2(_screen_w / 2.0, _cam_y)
 	_update_hud()
 	_generate_until(_ball.position.y + 3000.0)
 
@@ -412,8 +414,7 @@ func _physics_process(delta: float) -> void:
 	direction = clampi(direction, -1, 1)
 	var velocity := _ball.linear_velocity
 	velocity.x = BallControl.horizontal_velocity(velocity.x, direction, delta)
-	# shortcut: terminal fall speed 900; tune on device if pegs need faster impact.
-	velocity.y = minf(velocity.y, 900.0)
+	velocity.y = minf(velocity.y, MAX_FALL_SPEED)
 	_ball.linear_velocity = velocity
 
 
@@ -426,7 +427,7 @@ func _process(delta: float) -> void:
 	var start_cam := _start_y + _screen_h * 0.16
 	var target_y := maxf(start_cam, _ball.position.y - _screen_h * 0.20)
 	_cam_y = lerpf(_cam_y, target_y, minf(1.0, delta * 5.0))
-	_world.position.y = _screen_h / 2.0 - _cam_y
+	_camera.position.y = _cam_y
 
 	if _ball.linear_velocity.length() > 40.0:
 		_trail.add_point(_ball.position)
@@ -555,9 +556,8 @@ func _update_hud() -> void:
 
 func show_screen(shown: bool) -> void:
 	visible = shown
-	# CanvasLayer мира скрыт, чтобы старый Journal не перекрывался игрой.
-	if _world_layer != null:
-		_world_layer.visible = shown
+	if _camera != null:
+		_camera.enabled = shown
 	if _bg_layer != null:
 		_bg_layer.visible = shown
 	if _hud_layer != null:
@@ -565,4 +565,10 @@ func show_screen(shown: bool) -> void:
 
 
 func set_paused(paused: bool) -> void:
-	process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+	# PROCESS_MODE_DISABLED выключает и физику тела, после включения она
+	# иногда не оживает. Гасим только обработку и замораживаем шар.
+	set_process(not paused)
+	set_physics_process(not paused)
+	set_process_input(not paused)
+	if _ball != null and is_instance_valid(_ball):
+		_ball.freeze = paused
