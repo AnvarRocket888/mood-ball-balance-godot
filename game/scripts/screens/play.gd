@@ -1,0 +1,472 @@
+class_name PlayScreen
+extends Control
+
+signal journal_requested
+
+const GRAVITY_BOOST := 1.0
+const CHUNK_HEIGHT := 650.0
+
+var app: GameApp
+
+var _world: Node2D
+var _camera: Camera2D
+var _ball: RigidBody2D
+var _aim_line: Line2D
+var _trail: Line2D
+var _objects: Array[Node2D] = []
+var _start_pad: SwingPad
+
+var _hud: Control
+var _score_label: Label
+var _best_label: Label
+var _stardust_label: Label
+var _hint: Label
+var _game_over_panel: Control
+var _final_score: Label
+var _final_best: Label
+var _final_stardust: Label
+var _final_reason: Label
+
+var _screen_w := 1080.0
+var _screen_h := 1920.0
+var _start_y := 620.0
+var _next_y := 1100.0
+var _score := 0
+var _deepest := 620.0
+var _last_contact_y := 620.0
+var _aiming := true
+var _dragging := false
+var _pointer := Vector2.ZERO
+var _aim := Vector2.ZERO
+var _game_over := false
+var _awarded := false
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(app_ref: GameApp) -> void:
+	app = app_ref
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_screen_w = 1080.0
+	_screen_h = 1920.0
+	if is_inside_tree():
+		var viewport_size := get_viewport_rect().size
+		if viewport_size.x > 0.0 and viewport_size.y > 0.0:
+			_screen_w = viewport_size.x
+			_screen_h = viewport_size.y
+	_rng.randomize()
+	_build_background()
+	_build_world()
+	_build_hud()
+	_reset_round()
+
+
+func _build_background() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+	var texture := TextureRect.new()
+	texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	texture.texture = load("res://game/assets/images/backgrounds/background_nebula_horizon.png")
+	root.add_child(texture)
+	AppTheme.add_shade(root)
+
+
+func _build_world() -> void:
+	_world = Node2D.new()
+	add_child(_world)
+	_camera = Camera2D.new()
+	_camera.position = Vector2(_screen_w / 2.0, _start_y)
+	_camera.enabled = true
+	_world.add_child(_camera)
+
+	for x in [40.0, _screen_w - 40.0]:
+		var wall := StaticBody2D.new()
+		wall.position = Vector2(x, 0.0)
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(8.0, 200000.0)
+		shape.shape = rect
+		wall.add_child(shape)
+		_world.add_child(wall)
+		var line := Line2D.new()
+		line.points = PackedVector2Array([Vector2(x, -100000), Vector2(x, 100000)])
+		line.width = 3.0
+		line.default_color = Color(AppColors.BORDER, 0.55)
+		_world.add_child(line)
+
+	_trail = Line2D.new()
+	_trail.width = 4.0
+	_trail.default_color = Color(AppColors.GRADIENT_END, 0.35)
+	_trail.z_index = -1
+	_world.add_child(_trail)
+
+	_aim_line = Line2D.new()
+	_aim_line.width = 4.0
+	_aim_line.default_color = Color(AppColors.GRADIENT_END, 0.8)
+	_aim_line.z_index = 2
+	_world.add_child(_aim_line)
+
+	_ball = RigidBody2D.new()
+	_ball.add_to_group("swing_ball")
+	_ball.gravity_scale = GRAVITY_BOOST
+	_ball.linear_damp = 0.15
+	_ball.continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
+	var material := PhysicsMaterial.new()
+	material.bounce = 0.42
+	material.friction = 0.1
+	_ball.physics_material_override = material
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = UiScale.px(14)
+	shape.shape = circle
+	_ball.add_child(shape)
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = load("res://game/assets/images/emotions/ball_neutral.png")
+	sprite.texture = texture
+	var diameter := UiScale.px(54)
+	sprite.scale = Vector2.ONE * (diameter / float(texture.get_width()))
+	_ball.add_child(sprite)
+	_world.add_child(_ball)
+
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_hud = Control.new()
+	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.theme = AppTheme.build()
+	layer.add_child(_hud)
+
+	var top_margin := MarginContainer.new()
+	top_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_margin.offset_left = UiScale.px(16)
+	top_margin.offset_right = -UiScale.px(16)
+	top_margin.offset_top = maxf(UiScale.px(12), float(app.safe_area().top))
+	top_margin.offset_bottom = top_margin.offset_top + UiScale.px(56)
+	_hud.add_child(top_margin)
+	var row := HBoxContainer.new()
+	top_margin.add_child(row)
+
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 0)
+	row.add_child(stats)
+	_score_label = Label.new()
+	_score_label.text = "0"
+	_score_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	_score_label.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	stats.add_child(_score_label)
+	_best_label = Label.new()
+	_best_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_best_label.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	stats.add_child(_best_label)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+
+	_stardust_label = Label.new()
+	_stardust_label.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_stardust_label.add_theme_color_override("font_color", AppColors.GRADIENT_END)
+	row.add_child(_stardust_label)
+
+	var journal := AppButton.new()
+	journal.setup("Journal", "secondary")
+	journal.custom_minimum_size = Vector2(UiScale.px(96), UiScale.px(38))
+	journal.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	journal.pressed.connect(func(): journal_requested.emit())
+	row.add_child(journal)
+
+	_hint = Label.new()
+	_hint.text = "Drag the ball and release to launch"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.offset_bottom = -UiScale.px(28)
+	_hint.add_theme_font_size_override("font_size", AppTextStyles.SIZE_SECONDARY)
+	_hint.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	_hud.add_child(_hint)
+
+	_game_over_panel = Control.new()
+	_game_over_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.visible = false
+	_game_over_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud.add_child(_game_over_panel)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.06, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.add_child(center)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(UiScale.px(310), 0)
+	card.add_theme_stylebox_override("panel", AppTheme.card_style(AppColors.PRIMARY, 0.95))
+	center.add_child(card)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", int(UiScale.px(18)))
+	margin.add_theme_constant_override("margin_right", int(UiScale.px(18)))
+	margin.add_theme_constant_override("margin_top", int(UiScale.px(18)))
+	margin.add_theme_constant_override("margin_bottom", int(UiScale.px(18)))
+	card.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", int(UiScale.px(8)))
+	margin.add_child(column)
+	var title := Label.new()
+	title.text = "Lost in Space"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", AppTextStyles.SIZE_TITLE)
+	title.add_theme_color_override("font_color", AppColors.TEXT_PRIMARY)
+	column.add_child(title)
+	_final_reason = Label.new()
+	_final_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_final_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_final_reason.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_final_reason.add_theme_color_override("font_color", AppColors.TEXT_TERTIARY)
+	column.add_child(_final_reason)
+	_final_score = Label.new()
+	_final_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_final_score.add_theme_font_size_override("font_size", AppTextStyles.SIZE_HEADLINE)
+	_final_score.add_theme_color_override("font_color", AppColors.GRADIENT_END)
+	column.add_child(_final_score)
+	_final_best = Label.new()
+	_final_best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_final_best.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_final_best.add_theme_color_override("font_color", AppColors.TEXT_SECONDARY)
+	column.add_child(_final_best)
+	_final_stardust = Label.new()
+	_final_stardust.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_final_stardust.add_theme_font_size_override("font_size", AppTextStyles.SIZE_CAPTION)
+	_final_stardust.add_theme_color_override("font_color", AppColors.PRIMARY)
+	column.add_child(_final_stardust)
+	var again := AppButton.new()
+	again.setup("Play Again")
+	again.pressed.connect(_reset_round)
+	column.add_child(again)
+	var journal_button := AppButton.new()
+	journal_button.setup("Journal", "secondary")
+	journal_button.pressed.connect(func(): journal_requested.emit())
+	column.add_child(journal_button)
+
+
+func _reset_round() -> void:
+	for node in _objects:
+		if is_instance_valid(node):
+			node.queue_free()
+	_objects.clear()
+	_start_pad = null
+	_score = 0
+	_deepest = _start_y
+	_last_contact_y = _start_y
+	_next_y = 1100.0
+	_aiming = true
+	_dragging = false
+	_aim = Vector2.ZERO
+	_game_over = false
+	_awarded = false
+	_game_over_panel.visible = false
+	_hint.visible = true
+	_aim_line.clear_points()
+	_trail.clear_points()
+	_ball.visible = true
+	_ball.freeze = true
+	_ball.linear_velocity = Vector2.ZERO
+	_ball.angular_velocity = 0.0
+	_ball.position = Vector2(_screen_w / 2.0, _start_y - 70.0)
+	_camera.position = Vector2(_screen_w / 2.0, _start_y + _screen_h * 0.16)
+	_start_pad = _spawn_pad(Vector2(_screen_w / 2.0, _start_y))
+	_update_hud()
+	_generate_until(_ball.position.y + 3000.0)
+
+
+func _process(delta: float) -> void:
+	if _game_over:
+		return
+	_deepest = maxf(_deepest, _ball.position.y)
+	var target := Vector2(_screen_w / 2.0, _ball.position.y + _screen_h * 0.16)
+	_camera.position = _camera.position.lerp(target, minf(1.0, delta * 5.0))
+
+	if _ball.linear_velocity.length() > 40.0:
+		_trail.add_point(_ball.position)
+		while _trail.get_point_count() > 16:
+			_trail.remove_point(0)
+	_generate_until(_ball.position.y + 3000.0)
+	_cleanup()
+	update_aim_line()
+
+	if not _game_over and _ball.position.y - _last_contact_y > 2600.0:
+		_finish_game("You drifted too far without a slingshot.")
+
+
+func _generate_until(bottom: float) -> void:
+	while _next_y < bottom:
+		_spawn_chunk(_next_y)
+		_next_y += CHUNK_HEIGHT
+
+
+func _spawn_chunk(y: float) -> void:
+	var pad_x := _rng.randf_range(180.0, _screen_w - 180.0)
+	var pad_y := y + _rng.randf_range(40.0, 220.0)
+	var pad := _spawn_pad(Vector2(pad_x, pad_y))
+
+	var hazard_count := clampi(1 + int((y - _start_y) / 6000.0), 1, 4)
+	for i in hazard_count:
+		var pos := Vector2(_rng.randf_range(140.0, _screen_w - 140.0), y + _rng.randf_range(280.0, 560.0))
+		if pos.distance_to(pad.position) > 220.0:
+			_spawn_hazard(pos)
+
+	for i in 3:
+		var pos := Vector2(_rng.randf_range(150.0, _screen_w - 150.0), y + _rng.randf_range(100.0, 560.0))
+		if pos.distance_to(pad.position) > 150.0:
+			_spawn_score(pos, _rng.randi_range(1, 3))
+
+
+func _spawn_pad(pos: Vector2) -> SwingPad:
+	var pad := SwingPad.new()
+	pad.position = pos
+	pad.caught.connect(_on_pad_caught)
+	_world.add_child(pad)
+	_objects.append(pad)
+	return pad
+
+
+func _spawn_score(pos: Vector2, value: int) -> void:
+	var star := SwingScore.new()
+	star.value = value
+	star.position = pos
+	star.collected.connect(_on_score_collected)
+	_world.add_child(star)
+	_objects.append(star)
+
+
+func _spawn_hazard(pos: Vector2) -> void:
+	var hazard := SwingHazard.new()
+	hazard.position = pos
+	hazard.hit.connect(_on_hazard_hit)
+	_world.add_child(hazard)
+	_objects.append(hazard)
+
+
+func _cleanup() -> void:
+	var limit := _camera.position.y - _screen_h
+	for node in _objects.duplicate():
+		if not is_instance_valid(node):
+			_objects.erase(node)
+		elif node.position.y < limit:
+			node.queue_free()
+			_objects.erase(node)
+
+
+func _on_score_collected(value: int) -> void:
+	if _game_over:
+		return
+	_score += value
+	_last_contact_y = maxf(_last_contact_y, _ball.position.y)
+	app.feedback.select()
+	_update_hud()
+
+
+func _on_pad_caught(pad: SwingPad) -> void:
+	if _game_over:
+		return
+	_ball.freeze = true
+	_ball.linear_velocity = Vector2.ZERO
+	_ball.position = pad.position + Vector2(0, -UiScale.px(28))
+	_aiming = true
+	_dragging = false
+	_aim = Vector2.ZERO
+	_aim_line.clear_points()
+	_hint.visible = true
+	_last_contact_y = _ball.position.y
+	app.feedback.select()
+
+
+func _on_hazard_hit() -> void:
+	_finish_game("A dark star got you.")
+
+
+func _finish_game(reason: String) -> void:
+	if _game_over:
+		return
+	_game_over = true
+	_ball.freeze = true
+	_ball.visible = false
+	_aim_line.clear_points()
+	_hint.visible = false
+	_score += int(maxf(0.0, _deepest - _start_y) / 100.0)
+	var best := int(app.store.swing_best)
+	if _score > best:
+		best = _score
+		app.store.set_swing_best(_score)
+	var gain := int(_score / 10.0)
+	if gain > 0:
+		app.store.add_stardust(gain)
+	_awarded = true
+	_final_reason.text = reason
+	_final_score.text = "Score %d" % _score
+	_final_best.text = "Best %d" % best
+	_final_stardust.text = "+%d Stardust" % gain
+	_game_over_panel.visible = true
+	_update_hud()
+	app.feedback.warn()
+
+
+func _update_hud() -> void:
+	_score_label.text = str(_score)
+	_best_label.text = "Best %d" % int(app.store.swing_best)
+	_stardust_label.text = "✦ %d" % app.store.stardust_balance
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _game_over or not _aiming:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_dragging = true
+			_pointer = event.position
+		elif _dragging:
+			_release()
+	elif event is InputEventMouseMotion and _dragging:
+		_pointer = event.position
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			_dragging = true
+			_pointer = event.position
+		else:
+			_release()
+	elif event is InputEventScreenDrag and _dragging:
+		_pointer = event.position
+
+
+func update_aim_line() -> void:
+	if not _aiming or not _dragging:
+		return
+	var ball_screen := _ball.position - _camera.position + get_viewport_rect().size / 2.0
+	_aim = (ball_screen - _pointer) * 2.0
+	if _aim.length() > 520.0:
+		_aim = _aim.normalized() * 520.0
+	_aim_line.points = PackedVector2Array([_ball.position, _ball.position + _aim * 1.4])
+
+
+func _release() -> void:
+	_dragging = false
+	if _aim.length() < 24.0:
+		_aim_line.clear_points()
+		return
+	_ball.freeze = false
+	_ball.sleeping = false
+	_ball.linear_velocity = (_aim * 3.6).limit_length(1500.0)
+	_last_contact_y = _ball.position.y
+	_aiming = false
+	_aim_line.clear_points()
+	_hint.visible = false
+
+
+func set_paused(paused: bool) -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT

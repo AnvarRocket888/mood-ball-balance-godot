@@ -18,39 +18,45 @@ var feedback: FeedbackService
 var media: MediaService
 var tabs: Array[TabView] = []
 var current_tab := 0
+var play: PlayScreen
 
+var _root_background: ColorRect
+var _layout: VBoxContainer
 var _bar: AppTabBar
 var _dialog: AppDialog
 var _toast_layer: Control
 var _day_key := ""
+var _bar_guard := false
 
 
 func _ready() -> void:
+	if _layout != null:
+		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = AppTheme.build()
 
-	var background := ColorRect.new()
-	background.color = AppColors.BACKGROUND
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	_root_background = ColorRect.new()
+	_root_background.color = AppColors.BACKGROUND
+	_root_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_root_background)
 
-	var layout := VBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation", 0)
-	add_child(layout)
+	_layout = VBoxContainer.new()
+	_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layout.add_theme_constant_override("separation", 0)
+	add_child(_layout)
 
 	var host := Control.new()
 	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_apply_safe_area(layout)
-	layout.add_child(host)
+	_apply_safe_area(_layout)
+	_layout.add_child(host)
 
 	_bar = load("res://game/scenes/components/tab_bar.tscn").instantiate()
 	_bar.setup(
-		[AppStrings.TAB_NOW, AppStrings.TAB_WAVE, AppStrings.TAB_RETROSPECTIVE, AppStrings.TAB_COSMOS],
-		[Icons.CIRCLE_FILL, Icons.WAVEFORM_PATH, Icons.CALENDAR, Icons.SPARKLES],
+		["Play", AppStrings.TAB_NOW, AppStrings.TAB_WAVE, AppStrings.TAB_RETROSPECTIVE, AppStrings.TAB_COSMOS],
+		[Icons.PLAY_FILL, Icons.CIRCLE_FILL, Icons.WAVEFORM_PATH, Icons.CALENDAR, Icons.SPARKLES],
 	)
-	_bar.tab_selected.connect(set_tab)
-	layout.add_child(_bar)
+	_bar.tab_selected.connect(_on_tab_bar)
+	_layout.add_child(_bar)
 
 	store = MoodStore.new()
 	store.name = "MoodStore"
@@ -80,6 +86,13 @@ func _ready() -> void:
 		view.setup(self, load(TAB_SCENES[i]))
 		view.visible = i == 0
 		tabs.append(view)
+
+	play = load("res://game/scenes/screens/play.tscn").instantiate()
+	play.name = "Play"
+	add_child(play)
+	play.setup(self)
+	play.journal_requested.connect(func(): _show_journal(0))
+	_show_play()
 
 	_toast_layer = Control.new()
 	_toast_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -121,14 +134,50 @@ func tab_count() -> int:
 	return tabs.size()
 
 
-func set_tab(index: int) -> void:
+func _show_play() -> void:
+	_root_background.visible = false
+	_layout.visible = false
+	play.visible = true
+	play.set_paused(false)
+	_select_bar(0)
+
+
+func _show_journal(index: int) -> void:
 	if index < 0 or index >= tabs.size():
 		return
+	play.visible = false
+	play.set_paused(true)
+	_root_background.visible = true
+	_layout.visible = true
+	_set_journal_tab(index)
+	_select_bar(index + 1)
+
+
+func _set_journal_tab(index: int) -> void:
 	current_tab = index
 	for i in tabs.size():
 		tabs[i].visible = i == index
-	if _bar != null and _bar._current != index:
-		_bar.select(index)
+
+
+func _on_tab_bar(index: int) -> void:
+	if _bar_guard:
+		return
+	if index == 0:
+		_show_play()
+	else:
+		_show_journal(index - 1)
+
+
+func _select_bar(index: int) -> void:
+	if _bar == null:
+		return
+	_bar_guard = true
+	_bar.select(index)
+	_bar_guard = false
+
+
+func set_tab(index: int) -> void:
+	_show_journal(index)
 
 
 func push(tab_index: int, scene: PackedScene, params: Dictionary = {}) -> Control:

@@ -24,6 +24,7 @@ var atlas_unlocked: Array[String] = []
 var sound_enabled := true
 var haptics_enabled := true
 var legacy_migration_done := false
+var swing_best := 0
 
 
 func load() -> void:
@@ -55,6 +56,7 @@ func load() -> void:
 	sound_enabled = bool(settings.get("sound", true))
 	haptics_enabled = bool(settings.get("haptics", true))
 	legacy_migration_done = bool(data.get("legacy_migration_done", false))
+	swing_best = int(data.get("swing_best", 0))
 
 
 func save() -> void:
@@ -85,6 +87,7 @@ func to_dict() -> Dictionary:
 		"quests_claimed": quests_claimed.duplicate(),
 		"atlas_unlocked": atlas_unlocked.duplicate(),
 		"legacy_migration_done": legacy_migration_done,
+		"swing_best": swing_best,
 		"settings": {
 			"sound": sound_enabled,
 			"haptics": haptics_enabled,
@@ -196,6 +199,13 @@ func unlock_constellation(id: String) -> bool:
 	return true
 
 
+func set_swing_best(value: int) -> void:
+	if value <= swing_best:
+		return
+	swing_best = value
+	save()
+
+
 func set_sound(value: bool) -> void:
 	sound_enabled = value
 	settings_changed.emit()
@@ -219,6 +229,7 @@ func _reset_fields() -> void:
 	sound_enabled = true
 	haptics_enabled = true
 	legacy_migration_done = false
+	swing_best = 0
 
 
 func _strings(value) -> Array[String]:
