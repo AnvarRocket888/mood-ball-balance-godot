@@ -16,6 +16,7 @@ const BALL_START_Y_PT := 8.0
 var ball_texture: Texture2D
 var bin_labels: Array[String] = []
 var autostart := true
+var soft_pegs := false
 
 var _ball: RigidBody2D
 var _pegs: Array[Vector2] = []
@@ -52,13 +53,17 @@ func _build_pegs() -> void:
 				x = size.x * (i + 1.0) / float(count + 1)
 			var pos := Vector2(x, UiScale.px(TOP_MARGIN_PT) + row_height * (row + 0.5))
 			_pegs.append(pos)
-			var body := StaticBody2D.new()
+			var body: CollisionObject2D = Area2D.new() if soft_pegs else StaticBody2D.new()
 			body.position = pos
 			var shape := CollisionShape2D.new()
 			var circle := CircleShape2D.new()
-			circle.radius = UiScale.px(PEG_RADIUS_PT)
+			circle.radius = UiScale.px(PEG_RADIUS_PT if not soft_pegs else 9.0)
 			shape.shape = circle
 			body.add_child(shape)
+			if soft_pegs:
+				body.collision_layer = 0
+				body.collision_mask = 1
+				body.body_entered.connect(_on_soft_peg.bind(pos))
 			add_child(body)
 
 
@@ -152,6 +157,16 @@ func _physics_process(delta: float) -> void:
 		_stuck_time = 0.0
 	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 8.0:
 		_land_at_x(_ball.position.x)
+
+
+func _on_soft_peg(body: Node2D, peg_pos: Vector2) -> void:
+	if body != _ball or _finished:
+		return
+	var direction := signf(_ball.position.x - peg_pos.x)
+	if direction == 0.0:
+		direction = 1.0 if randf() < 0.5 else -1.0
+	_ball.linear_velocity.x = clampf(_ball.linear_velocity.x + direction * 220.0, -340.0, 340.0)
+	_ball.linear_velocity.y = maxf(_ball.linear_velocity.y, 180.0)
 
 
 func _on_sensor_body_entered(body: Node2D) -> void:

@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/scripts/screens/lucky_drop_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/assets/images/backgrounds/background_nebula_horizon.png" id="2"]
+[ext_resource type="PackedScene" path="res://game/scenes/components/screen_bar.tscn" id="3"]
+[ext_resource type="Script" path="res://game/scripts/components/app_button.gd" id="4"]
 
 [node name="LuckyDropScreen" type="Control"]
 layout_mode = 3
@@ -10,3 +13,99 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("2")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.01, 0.07, 0.5)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 22
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+
+[node name="Bar" parent="Margin/Column" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Balance" type="Label" parent="Margin/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.662745, 0.227451, 1)
+theme_override_font_sizes/font_size = 47
+text = "◈ 0 chips"
+horizontal_alignment = 1
+
+[node name="BetRow" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 22
+
+[node name="BetMinus" type="Button" parent="Margin/Column/BetRow"]
+layout_mode = 2
+text = "<"
+script = ExtResource("4")
+
+[node name="BetLabel" type="Label" parent="Margin/Column/BetRow"]
+custom_minimum_size = Vector2(415, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 42
+text = "Bet 5 chips"
+horizontal_alignment = 1
+
+[node name="BetPlus" type="Button" parent="Margin/Column/BetRow"]
+layout_mode = 2
+text = ">"
+script = ExtResource("4")
+
+[node name="BoardHost" type="Control" parent="Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Result" type="Label" parent="Margin/Column"]
+custom_minimum_size = Vector2(0, 94)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 44
+text = ""
+horizontal_alignment = 1
+
+[node name="Disclaimer" type="Label" parent="Margin/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+theme_override_font_sizes/font_size = 36
+text = "Simulated gambling. No real money. Chips are earned in game."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DropButton" type="Button" parent="Margin/Column"]
+layout_mode = 2
+text = "Drop"
+script = ExtResource("4")
