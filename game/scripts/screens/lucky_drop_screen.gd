@@ -130,8 +130,7 @@ func _new_board(start_now: bool) -> void:
 	_board.landed.connect(_on_landed)
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_host.add_child(_board)
-	_board.size = _host.size
-	_board._try_build()
+	_board.call_deferred("_try_build")
 
 
 func _drop() -> void:
