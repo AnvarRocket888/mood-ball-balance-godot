@@ -1,0 +1,9 @@
+Lucky Drop is here.
+
+• New simulated casino mini-game: drop the ball, hit the pegs, and win chips, Stardust, trails, or the jackpot
+• Choose your bet: 5, 10, 20 or 50 chips
+• New trails: Mint, Ice, Ember, Violet, and Lime
+• Faster plinko fall and improved peg collisions
+• SWING balance and stability fixes
+
+For adults 18+. Simulated gambling only. No real-money gambling, cash prizes, or withdrawals.

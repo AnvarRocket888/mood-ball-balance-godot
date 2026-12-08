@@ -65,6 +65,17 @@ jobs:
                   print(f"  ✅  [{label}] {locale:12s}  ←  {src}")
                   ok += 1
 
+          notes_dir = "descriptions/release_notes"
+          if os.path.isdir(notes_dir):
+              for fname in sorted(os.listdir(notes_dir)):
+                  if not fname.endswith(".txt"):
+                      continue
+                  locale = fname[:-4]
+                  dst = os.path.join(META, locale)
+                  os.makedirs(dst, exist_ok=True)
+                  shutil.copy(os.path.join(notes_dir, fname), os.path.join(dst, "release_notes.txt"))
+                  print(f"  ✅  release notes {locale}")
+
           print(f"\nDone: {ok} locales copied, {len(missing)} missing.")
           if missing:
               raise SystemExit(1)
