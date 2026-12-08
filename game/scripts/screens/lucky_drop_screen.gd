@@ -65,7 +65,6 @@ func _new_board(start_now: bool) -> void:
 	_board = DropBoard.new()
 	_board.ball_texture = load("res://game/assets/images/emotions/ball_neutral.png")
 	_board.bin_labels.assign(LuckyDropModel.labels_for(_bet))
-	_board.soft_pegs = true
 	_board.autostart = start_now
 	_board.landed.connect(_on_landed)
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
