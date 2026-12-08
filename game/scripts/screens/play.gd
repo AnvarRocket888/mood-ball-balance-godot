@@ -6,8 +6,8 @@ signal menu_requested
 
 const GRAVITY_BOOST := 1.0
 const CHUNK_HEIGHT := 650.0
-const MAX_FALL_SPEED := 950.0
-const START_FALL_SPEED := 180.0
+const MAX_FALL_SPEED := 1050.0
+const START_FALL_SPEED := 220.0
 
 var app: GameApp
 

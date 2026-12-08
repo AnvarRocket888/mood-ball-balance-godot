@@ -82,17 +82,25 @@ func test_lucky_drop(t) -> void:
 	t.ok(model != null, "LuckyDropModel exists")
 	if model == null:
 		return
-	t.eq(model.LABELS.size(), 9, "nine prize bins")
+	t.eq(model.labels_for(model.COST).size(), 9, "nine prize bins")
 	t.eq(model.COST, 5, "one drop costs five chips")
-	model.apply(lucky, 1)
+	model.apply(lucky, 1, model.COST)
 	t.eq(lucky.lucky_chips, 12, "prize adds chips")
-	model.apply(lucky, 4)
+	model.apply(lucky, 4, model.COST)
 	t.eq(lucky.stardust_balance, 25, "prize adds stardust")
-	model.apply(lucky, 6)
+	model.apply(lucky, 6, model.COST)
 	t.ok(lucky.game_owned.has("trail_teal"), "prize unlocks trail")
-	model.apply(lucky, 8)
+	model.apply(lucky, 8, model.COST)
 	t.eq(lucky.lucky_chips, 62, "jackpot adds chips")
 	t.eq(lucky.stardust_balance, 225, "jackpot adds stardust")
+	t.eq(model.BETS.size(), 4, "four bet sizes")
+	t.eq(model.labels_for(10)[1], "+10◈", "labels scale with bet")
+	var high := MoodStore.new()
+	high.memory_only = true
+	high.reset()
+	model.apply(high, 1, 10)
+	t.eq(high.lucky_chips, 10, "double bet doubles chip prize")
+	t.ok(SwingShopCatalog.items_for("trail").size() >= 7, "more trails in shop")
 
 
 func test_pegs(t) -> void:

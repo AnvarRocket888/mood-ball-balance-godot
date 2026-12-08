@@ -1,38 +1,72 @@
 class_name LuckyDropModel
 
 const COST := 5
-const LABELS := ["0", "+5◈", "+10◈", "+20◈", "+25✦", "+50✦", "TRAIL", "+100✦", "JACK"]
+const BETS := [5, 10, 20, 50]
 
 
-static func apply(store: MoodStore, bin_index: int) -> String:
-	match clampi(bin_index, 0, LABELS.size() - 1):
+static func labels_for(bet: int) -> Array[String]:
+	var scale := _scale(bet)
+	var out: Array[String] = [
+		"0",
+		"+%d◈" % _scaled(5, scale),
+		"+%d◈" % _scaled(10, scale),
+		"+%d◈" % _scaled(20, scale),
+		"+%d✦" % _scaled(25, scale),
+		"+%d✦" % _scaled(50, scale),
+		"TRAIL",
+		"+%d✦" % _scaled(100, scale),
+		"JACK",
+	]
+	return out
+
+
+static func apply(store: MoodStore, bin_index: int, bet: int = COST) -> String:
+	var scale := _scale(bet)
+	match clampi(bin_index, 0, 8):
 		1:
-			store.add_lucky_chips(5)
-			return "+5 chips"
+			var chips := _scaled(5, scale)
+			store.add_lucky_chips(chips)
+			return "+%d chips" % chips
 		2:
-			store.add_lucky_chips(10)
-			return "+10 chips"
+			var chips := _scaled(10, scale)
+			store.add_lucky_chips(chips)
+			return "+%d chips" % chips
 		3:
-			store.add_lucky_chips(20)
-			return "+20 chips"
+			var chips := _scaled(20, scale)
+			store.add_lucky_chips(chips)
+			return "+%d chips" % chips
 		4:
-			store.add_stardust(25)
-			return "+25 Stardust"
+			var dust := _scaled(25, scale)
+			store.add_stardust(dust)
+			return "+%d Stardust" % dust
 		5:
-			store.add_stardust(50)
-			return "+50 Stardust"
+			var dust := _scaled(50, scale)
+			store.add_stardust(dust)
+			return "+%d Stardust" % dust
 		6:
 			if not store.game_owned.has("trail_teal"):
 				store.own_game_item("trail_teal")
 				return "Teal trail unlocked"
-			store.add_lucky_chips(15)
-			return "+15 chips"
+			var chips := _scaled(15, scale)
+			store.add_lucky_chips(chips)
+			return "+%d chips" % chips
 		7:
-			store.add_stardust(100)
-			return "+100 Stardust"
+			var dust := _scaled(100, scale)
+			store.add_stardust(dust)
+			return "+%d Stardust" % dust
 		8:
-			store.add_lucky_chips(50)
-			store.add_stardust(200)
-			return "JACKPOT! +50 chips +200 Stardust"
+			var chips := _scaled(50, scale)
+			var dust := _scaled(200, scale)
+			store.add_lucky_chips(chips)
+			store.add_stardust(dust)
+			return "JACKPOT! +%d chips +%d Stardust" % [chips, dust]
 		_:
 			return "Nothing"
+
+
+static func _scale(bet: int) -> float:
+	return maxf(1.0, float(bet) / float(COST))
+
+
+static func _scaled(base: int, scale: float) -> int:
+	return maxi(1, int(round(float(base) * scale)))

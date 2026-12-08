@@ -12,6 +12,11 @@ const ITEMS := [
 	{"id": "trail_gold", "category": "trail", "label": "Gold", "price": 0, "color": "f5a93a"},
 	{"id": "trail_teal", "category": "trail", "label": "Teal", "price": 60, "color": "22c2be"},
 	{"id": "trail_pink", "category": "trail", "label": "Pink", "price": 60, "color": "c41f8c"},
+	{"id": "trail_mint", "category": "trail", "label": "Mint", "price": 80, "color": "5ee0a0"},
+	{"id": "trail_ice", "category": "trail", "label": "Ice", "price": 80, "color": "8bd8ff"},
+	{"id": "trail_ember", "category": "trail", "label": "Ember", "price": 100, "color": "ff7a45"},
+	{"id": "trail_violet", "category": "trail", "label": "Violet", "price": 100, "color": "9b6cff"},
+	{"id": "trail_lime", "category": "trail", "label": "Lime", "price": 120, "color": "b6ff4d"},
 	{"id": "bg_horizon", "category": "background", "label": "Horizon", "price": 0, "asset": "res://game/assets/images/backgrounds/background_nebula_horizon.png"},
 	{"id": "bg_soft", "category": "background", "label": "Soft Nebula", "price": 80, "asset": "res://game/assets/images/backgrounds/background_nebula_soft.png"},
 ]
