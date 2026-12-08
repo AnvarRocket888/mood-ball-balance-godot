@@ -3,6 +3,7 @@ extends Control
 
 signal play_requested
 signal shop_requested
+signal lucky_requested
 signal runs_requested
 signal history_requested
 signal journal_requested
@@ -42,7 +43,7 @@ func _build() -> void:
 	add_child(margin)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", int(UiScale.px(10)))
+	column.add_theme_constant_override("separation", int(UiScale.px(8)))
 	margin.add_child(column)
 
 	var ball := TextureRect.new()
@@ -83,6 +84,10 @@ func _build() -> void:
 	shop.setup("Shop", "secondary")
 	shop.pressed.connect(func(): shop_requested.emit())
 	column.add_child(shop)
+	var lucky := AppButton.new()
+	lucky.setup("Lucky Drop", "secondary")
+	lucky.pressed.connect(func(): lucky_requested.emit())
+	column.add_child(lucky)
 	var runs := AppButton.new()
 	runs.setup("Best Runs", "secondary")
 	runs.pressed.connect(func(): runs_requested.emit())
@@ -99,3 +104,6 @@ func _build() -> void:
 	policy.setup("Privacy Policy", "secondary")
 	policy.pressed.connect(func(): policy_requested.emit())
 	column.add_child(policy)
+	for child in column.get_children():
+		if child is Button:
+			child.custom_minimum_size = Vector2(0, UiScale.px(46))

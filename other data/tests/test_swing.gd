@@ -43,6 +43,7 @@ func run(t) -> void:
 	t.eq(store.swing_history.size(), 0, "history reset")
 	t.eq(store.game_owned.size(), 0, "owned reset")
 	test_ball_control(t)
+	test_lucky_drop(t)
 	test_pegs(t)
 
 
@@ -65,6 +66,33 @@ func test_ball_control(t) -> void:
 	t.ok(nudge.y >= 600.0, "stuck ball pushed down")
 	t.ok(absf(nudge.x) >= 100.0, "stuck ball pushed sideways")
 	t.eq(control.unstuck_velocity(Vector2(500.0, 100.0)).x, 500.0, "existing sideways speed kept")
+
+
+func test_lucky_drop(t) -> void:
+	var lucky := MoodStore.new()
+	lucky.memory_only = true
+	lucky.reset()
+	t.eq(lucky.lucky_chips, 0, "no chips yet")
+	t.eq(lucky.add_lucky_chips(12), 12, "chips added")
+	t.eq(lucky.spend_lucky_chips(5), 7, "chips spent")
+	t.eq(lucky.spend_lucky_chips(99), -1, "not enough chips")
+	t.eq(int(lucky.to_dict().lucky_chips), 7, "chips serialized")
+
+	var model = load("res://game/model/lucky_drop_model.gd")
+	t.ok(model != null, "LuckyDropModel exists")
+	if model == null:
+		return
+	t.eq(model.LABELS.size(), 9, "nine prize bins")
+	t.eq(model.COST, 5, "one drop costs five chips")
+	model.apply(lucky, 1)
+	t.eq(lucky.lucky_chips, 12, "prize adds chips")
+	model.apply(lucky, 4)
+	t.eq(lucky.stardust_balance, 25, "prize adds stardust")
+	model.apply(lucky, 6)
+	t.ok(lucky.game_owned.has("trail_teal"), "prize unlocks trail")
+	model.apply(lucky, 8)
+	t.eq(lucky.lucky_chips, 62, "jackpot adds chips")
+	t.eq(lucky.stardust_balance, 225, "jackpot adds stardust")
 
 
 func test_pegs(t) -> void:

@@ -29,6 +29,7 @@ var swing_runs: Array[Dictionary] = []
 var swing_history: Array[Dictionary] = []
 var game_owned: Array[String] = []
 var game_selected: Dictionary = {}
+var lucky_chips := 0
 
 
 func load() -> void:
@@ -71,6 +72,7 @@ func load() -> void:
 			swing_history.append(run)
 	game_owned.assign(_strings(data.get("game_owned", [])))
 	game_selected = data.get("game_selected", {}).duplicate() if data.get("game_selected", {}) is Dictionary else {}
+	lucky_chips = int(data.get("lucky_chips", 0))
 
 
 func save() -> void:
@@ -106,6 +108,7 @@ func to_dict() -> Dictionary:
 		"swing_history": swing_history.duplicate(true),
 		"game_owned": game_owned.duplicate(),
 		"game_selected": game_selected.duplicate(),
+		"lucky_chips": lucky_chips,
 		"settings": {
 			"sound": sound_enabled,
 			"haptics": haptics_enabled,
@@ -158,6 +161,22 @@ func add_stardust(amount: int) -> int:
 	wallet_changed.emit()
 	save()
 	return stardust_balance
+
+
+func add_lucky_chips(amount: int) -> int:
+	lucky_chips += maxi(amount, 0)
+	wallet_changed.emit()
+	save()
+	return lucky_chips
+
+
+func spend_lucky_chips(amount: int) -> int:
+	if amount > lucky_chips:
+		return -1
+	lucky_chips -= amount
+	wallet_changed.emit()
+	save()
+	return lucky_chips
 
 
 func spend_stardust(amount: int) -> int:
@@ -270,6 +289,7 @@ func _reset_fields() -> void:
 	swing_history.clear()
 	game_owned.clear()
 	game_selected = {}
+	lucky_chips = 0
 
 
 func _strings(value) -> Array[String]:

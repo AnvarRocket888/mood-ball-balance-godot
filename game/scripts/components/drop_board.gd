@@ -12,11 +12,14 @@ const BALL_RADIUS_PT := 15.0
 const PEG_RADIUS_PT := 5.0
 
 var ball_texture: Texture2D
+var bin_labels: Array[String] = []
+var autostart := true
 
 var _ball: RigidBody2D
 var _pegs: Array[Vector2] = []
 var _built := false
 var _finished := false
+var _started := false
 var _elapsed := 0.0
 var _stuck_time := 0.0
 
@@ -120,11 +123,22 @@ func _build_ball() -> void:
 		sprite.scale = Vector2.ONE * (diameter / float(ball_texture.get_width()))
 		_ball.add_child(sprite)
 	add_child(_ball)
+	if autostart:
+		start()
+	else:
+		_ball.freeze = true
+
+
+func start() -> void:
+	if _started or _finished or _ball == null:
+		return
+	_started = true
+	_ball.freeze = false
 	_ball.linear_velocity = Vector2(randf_range(-120.0, 120.0), 0.0)
 
 
 func _physics_process(delta: float) -> void:
-	if _finished or _ball == null:
+	if _finished or _ball == null or not _started:
 		return
 	_elapsed += delta
 	if absf(_ball.linear_velocity.y) < 35.0:
@@ -166,6 +180,10 @@ func is_finished() -> bool:
 	return _finished
 
 
+func can_start() -> bool:
+	return _ball != null and not _started and not _finished
+
+
 func _draw() -> void:
 	var bin_height := UiScale.px(BIN_HEIGHT_PT)
 	var bin_width := size.x / float(BINS)
@@ -177,10 +195,11 @@ func _draw() -> void:
 		var shade := Color(AppColors.SURFACE, 0.55 if i % 2 == 0 else 0.35)
 		draw_rect(Rect2(x, bin_top, bin_width, bin_height), shade)
 		draw_line(Vector2(x, bin_top), Vector2(x, size.y), Color(AppColors.BORDER, 0.7), 1.0)
+		var label := bin_labels[i] if i < bin_labels.size() else str(DropModel.REWARDS[i])
 		draw_string(
 			font,
 			Vector2(x, size.y - UiScale.px(14)),
-			str(DropModel.REWARDS[i]),
+			label,
 			HORIZONTAL_ALIGNMENT_CENTER,
 			bin_width,
 			AppTextStyles.SIZE_CAPTION,

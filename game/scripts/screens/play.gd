@@ -537,11 +537,13 @@ func _finish_game(reason: String) -> void:
 	var gain := int(_score / 10.0)
 	if gain > 0:
 		app.store.add_stardust(gain)
+	var chips := maxi(5, int(_score / 5.0))
+	app.store.add_lucky_chips(chips)
 	_awarded = true
 	_final_reason.text = reason
 	_final_score.text = "Score %d" % _score
 	_final_best.text = "Best %d" % best
-	_final_stardust.text = "+%d Stardust" % gain
+	_final_stardust.text = "+%d Stardust · +%d chips" % [gain, chips]
 	_game_over_panel.visible = true
 	_update_hud()
 	# Нельзя менять физическое дерево прямо внутри body_entered.

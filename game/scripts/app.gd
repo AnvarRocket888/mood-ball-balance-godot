@@ -23,6 +23,7 @@ var menu: SwingMenu
 var shop: SwingShopScreen
 var runs: SwingRunsScreen
 var history: SwingHistoryScreen
+var lucky: LuckyDropScreen
 
 var _root_background: ColorRect
 var _layout: VBoxContainer
@@ -104,6 +105,7 @@ func _ready() -> void:
 	menu.setup(self)
 	menu.play_requested.connect(_show_game)
 	menu.shop_requested.connect(_show_shop)
+	menu.lucky_requested.connect(_show_lucky)
 	menu.runs_requested.connect(_show_runs)
 	menu.history_requested.connect(_show_history)
 	menu.journal_requested.connect(func(): _show_journal(0))
@@ -114,6 +116,12 @@ func _ready() -> void:
 	add_child(shop)
 	shop.setup(self)
 	shop.back_requested.connect(_show_menu)
+
+	lucky = load("res://game/scenes/screens/lucky_drop_screen.tscn").instantiate()
+	lucky.name = "Lucky"
+	add_child(lucky)
+	lucky.setup(self)
+	lucky.back_requested.connect(_show_menu)
 
 	runs = load("res://game/scenes/screens/swing_runs_screen.tscn").instantiate()
 	runs.name = "Runs"
@@ -172,6 +180,7 @@ func tab_count() -> int:
 func _hide_game_screens() -> void:
 	menu.visible = false
 	shop.visible = false
+	lucky.visible = false
 	runs.visible = false
 	history.visible = false
 	play.show_screen(false)
@@ -209,6 +218,14 @@ func _show_shop() -> void:
 	_layout.visible = false
 	shop.visible = true
 	shop.refresh()
+
+
+func _show_lucky() -> void:
+	_hide_game_screens()
+	_root_background.visible = false
+	_layout.visible = false
+	lucky.visible = true
+	lucky.prepare()
 
 
 func _show_runs() -> void:
