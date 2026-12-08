@@ -9,7 +9,9 @@ const ROWS := 8
 const BINS := 9
 const BIN_HEIGHT_PT := 64.0
 const BALL_RADIUS_PT := 15.0
-const PEG_RADIUS_PT := 5.0
+const PEG_RADIUS_PT := 4.0
+const TOP_MARGIN_PT := 38.0
+const BALL_START_Y_PT := 8.0
 
 var ball_texture: Texture2D
 var bin_labels: Array[String] = []
@@ -41,14 +43,14 @@ func _try_build() -> void:
 func _build_pegs() -> void:
 	var bin_height := UiScale.px(BIN_HEIGHT_PT)
 	var board_height := size.y - bin_height
-	var row_height := (board_height - UiScale.px(16)) / float(ROWS)
+	var row_height := (board_height - UiScale.px(TOP_MARGIN_PT) - UiScale.px(8)) / float(ROWS)
 	for row in ROWS:
 		var count := 6 if row % 2 == 0 else 5
 		for i in count:
 			var x := size.x * (i + 0.5) / float(count)
 			if row % 2 == 1:
 				x = size.x * (i + 1.0) / float(count + 1)
-			var pos := Vector2(x, UiScale.px(12) + row_height * (row + 0.5))
+			var pos := Vector2(x, UiScale.px(TOP_MARGIN_PT) + row_height * (row + 0.5))
 			_pegs.append(pos)
 			var body := StaticBody2D.new()
 			body.position = pos
@@ -104,11 +106,11 @@ func _build_bins() -> void:
 
 func _build_ball() -> void:
 	_ball = RigidBody2D.new()
-	_ball.position = Vector2(size.x / 2.0, UiScale.px(18))
+	_ball.position = Vector2(size.x / 2.0, UiScale.px(BALL_START_Y_PT))
 	_ball.lock_rotation = true
 	_ball.continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.45
+	material.bounce = 0.55
 	material.friction = 0.15
 	_ball.physics_material_override = material
 	var shape := CollisionShape2D.new()
@@ -134,7 +136,7 @@ func start() -> void:
 		return
 	_started = true
 	_ball.freeze = false
-	_ball.linear_velocity = Vector2(randf_range(-120.0, 120.0), 0.0)
+	_ball.linear_velocity = Vector2(randf_range(-220.0, 220.0), 180.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -145,7 +147,7 @@ func _physics_process(delta: float) -> void:
 		_stuck_time += delta
 	else:
 		_stuck_time = 0.0
-	if _stuck_time >= 0.75:
+	if _stuck_time >= 0.35:
 		_ball.linear_velocity = BallControl.unstuck_velocity(_ball.linear_velocity)
 		_stuck_time = 0.0
 	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 8.0:
