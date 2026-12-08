@@ -9,7 +9,7 @@ const ROWS := 8
 const BINS := 9
 const BIN_HEIGHT_PT := 64.0
 const BALL_RADIUS_PT := 15.0
-const PEG_RADIUS_PT := 4.0
+const PEG_RADIUS_PT := 3.5
 const TOP_MARGIN_PT := 38.0
 const BALL_START_Y_PT := 8.0
 
@@ -19,14 +19,10 @@ var autostart := true
 
 var _ball: RigidBody2D
 var _pegs: Array[Vector2] = []
-var _peg_bodies: Array[StaticBody2D] = []
 var _built := false
 var _finished := false
 var _started := false
 var _elapsed := 0.0
-var _stuck_time := 0.0
-var _last_progress_y := 0.0
-var _peg_ignore_until := 0
 
 
 func _ready() -> void:
@@ -56,6 +52,10 @@ func _build_pegs() -> void:
 			var pos := Vector2(x, UiScale.px(TOP_MARGIN_PT) + row_height * (row + 0.5))
 			_pegs.append(pos)
 			var body := StaticBody2D.new()
+			var peg_material := PhysicsMaterial.new()
+			peg_material.bounce = 0.0
+			peg_material.friction = 0.0
+			body.physics_material_override = peg_material
 			body.position = pos
 			var shape := CollisionShape2D.new()
 			var circle := CircleShape2D.new()
@@ -63,14 +63,17 @@ func _build_pegs() -> void:
 			shape.shape = circle
 			body.add_child(shape)
 			add_child(body)
-			_peg_bodies.append(body)
 
 
 func _build_bins() -> void:
+	var wall_material := PhysicsMaterial.new()
+	wall_material.friction = 0.0
+	wall_material.bounce = 0.0
 	var bin_height := UiScale.px(BIN_HEIGHT_PT)
 	var bin_width := size.x / float(BINS)
 	for i in range(1, BINS):
 		var wall := StaticBody2D.new()
+		wall.physics_material_override = wall_material
 		wall.position = Vector2(bin_width * i, size.y - bin_height / 2.0)
 		var shape := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
@@ -80,6 +83,7 @@ func _build_bins() -> void:
 		add_child(wall)
 	for x in [2.0, size.x - 2.0]:
 		var wall := StaticBody2D.new()
+		wall.physics_material_override = wall_material
 		wall.position = Vector2(x, size.y / 2.0)
 		var shape := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
@@ -89,6 +93,7 @@ func _build_bins() -> void:
 		add_child(wall)
 
 	var floor_body := StaticBody2D.new()
+	floor_body.physics_material_override = wall_material
 	floor_body.position = Vector2(size.x / 2.0, size.y - UiScale.px(2))
 	var floor_shape := CollisionShape2D.new()
 	var floor_rect := RectangleShape2D.new()
@@ -112,10 +117,11 @@ func _build_ball() -> void:
 	_ball = RigidBody2D.new()
 	_ball.position = Vector2(size.x / 2.0, UiScale.px(BALL_START_Y_PT))
 	_ball.lock_rotation = true
+	_ball.gravity_scale = 3.0
 	_ball.continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.22
-	material.friction = 0.1
+	material.bounce = 0.08
+	material.friction = 0.0
 	_ball.physics_material_override = material
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -140,41 +146,17 @@ func start() -> void:
 		return
 	_started = true
 	_ball.freeze = false
-	_last_progress_y = _ball.position.y
-	_ball.linear_velocity = Vector2(randf_range(-140.0, 140.0), 0.0)
+	_ball.linear_velocity = Vector2(randf_range(-120.0, 120.0), 0.0)
 
 
 func _physics_process(delta: float) -> void:
 	if _finished or _ball == null or not _started:
 		return
 	_elapsed += delta
-	if _peg_ignore_until > 0 and Time.get_ticks_msec() >= _peg_ignore_until:
-		_set_pegs_enabled(true)
-		_peg_ignore_until = 0
-	if _ball.position.y > _last_progress_y + UiScale.px(8):
-		_last_progress_y = _ball.position.y
-		_stuck_time = 0.0
-	else:
-		_stuck_time += delta
-		if _stuck_time >= 0.35:
-			_unstick()
-	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 7.0:
+	if absf(_ball.linear_velocity.x) < 60.0:
+		_ball.linear_velocity.x = 140.0 if _ball.position.x < size.x * 0.5 else -140.0
+	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 5.0:
 		_land_at_x(_ball.position.x)
-
-
-func _unstick() -> void:
-	_set_pegs_enabled(false)
-	_peg_ignore_until = Time.get_ticks_msec() + 250
-	var direction := 1.0 if randf() < 0.5 else -1.0
-	_ball.linear_velocity = Vector2(direction * randf_range(140.0, 260.0), 520.0)
-	_stuck_time = 0.0
-	_last_progress_y = _ball.position.y
-
-
-func _set_pegs_enabled(enabled: bool) -> void:
-	for peg in _peg_bodies:
-		if is_instance_valid(peg):
-			peg.collision_layer = 1 if enabled else 0
 
 
 func _on_sensor_body_entered(body: Node2D) -> void:
@@ -186,8 +168,6 @@ func _land_at_x(x: float) -> void:
 	if _finished:
 		return
 	_finished = true
-	_set_pegs_enabled(true)
-	_peg_ignore_until = 0
 	var bin_width := size.x / float(BINS)
 	var index := clampi(int(floor(clampf(x, 0.0, size.x - 1.0) / bin_width)), 0, BINS - 1)
 	if _ball != null:
