@@ -16,15 +16,17 @@ const BALL_START_Y_PT := 8.0
 var ball_texture: Texture2D
 var bin_labels: Array[String] = []
 var autostart := true
-var soft_pegs := false
 
 var _ball: RigidBody2D
 var _pegs: Array[Vector2] = []
+var _peg_bodies: Array[StaticBody2D] = []
 var _built := false
 var _finished := false
 var _started := false
 var _elapsed := 0.0
 var _stuck_time := 0.0
+var _last_progress_y := 0.0
+var _peg_ignore_until := 0
 
 
 func _ready() -> void:
@@ -53,18 +55,15 @@ func _build_pegs() -> void:
 				x = size.x * (i + 1.0) / float(count + 1)
 			var pos := Vector2(x, UiScale.px(TOP_MARGIN_PT) + row_height * (row + 0.5))
 			_pegs.append(pos)
-			var body: CollisionObject2D = Area2D.new() if soft_pegs else StaticBody2D.new()
+			var body := StaticBody2D.new()
 			body.position = pos
 			var shape := CollisionShape2D.new()
 			var circle := CircleShape2D.new()
-			circle.radius = UiScale.px(PEG_RADIUS_PT if not soft_pegs else 9.0)
+			circle.radius = UiScale.px(PEG_RADIUS_PT)
 			shape.shape = circle
 			body.add_child(shape)
-			if soft_pegs:
-				body.collision_layer = 0
-				body.collision_mask = 1
-				body.body_entered.connect(_on_soft_peg.bind(pos))
 			add_child(body)
+			_peg_bodies.append(body)
 
 
 func _build_bins() -> void:
@@ -115,8 +114,8 @@ func _build_ball() -> void:
 	_ball.lock_rotation = true
 	_ball.continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	var material := PhysicsMaterial.new()
-	material.bounce = 0.55
-	material.friction = 0.15
+	material.bounce = 0.22
+	material.friction = 0.1
 	_ball.physics_material_override = material
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -141,32 +140,41 @@ func start() -> void:
 		return
 	_started = true
 	_ball.freeze = false
-	_ball.linear_velocity = Vector2(randf_range(-220.0, 220.0), 180.0)
+	_last_progress_y = _ball.position.y
+	_ball.linear_velocity = Vector2(randf_range(-140.0, 140.0), 0.0)
 
 
 func _physics_process(delta: float) -> void:
 	if _finished or _ball == null or not _started:
 		return
 	_elapsed += delta
-	if absf(_ball.linear_velocity.y) < 35.0:
-		_stuck_time += delta
+	if _peg_ignore_until > 0 and Time.get_ticks_msec() >= _peg_ignore_until:
+		_set_pegs_enabled(true)
+		_peg_ignore_until = 0
+	if _ball.position.y > _last_progress_y + UiScale.px(8):
+		_last_progress_y = _ball.position.y
+		_stuck_time = 0.0
 	else:
-		_stuck_time = 0.0
-	if _stuck_time >= 0.35:
-		_ball.linear_velocity = BallControl.unstuck_velocity(_ball.linear_velocity)
-		_stuck_time = 0.0
-	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 8.0:
+		_stuck_time += delta
+		if _stuck_time >= 0.35:
+			_unstick()
+	if _ball.position.y > size.y + UiScale.px(20) or _elapsed > 7.0:
 		_land_at_x(_ball.position.x)
 
 
-func _on_soft_peg(body: Node2D, peg_pos: Vector2) -> void:
-	if body != _ball or _finished:
-		return
-	var direction := signf(_ball.position.x - peg_pos.x)
-	if direction == 0.0:
-		direction = 1.0 if randf() < 0.5 else -1.0
-	_ball.linear_velocity.x = clampf(_ball.linear_velocity.x + direction * 220.0, -340.0, 340.0)
-	_ball.linear_velocity.y = maxf(_ball.linear_velocity.y, 180.0)
+func _unstick() -> void:
+	_set_pegs_enabled(false)
+	_peg_ignore_until = Time.get_ticks_msec() + 250
+	var direction := 1.0 if randf() < 0.5 else -1.0
+	_ball.linear_velocity = Vector2(direction * randf_range(140.0, 260.0), 520.0)
+	_stuck_time = 0.0
+	_last_progress_y = _ball.position.y
+
+
+func _set_pegs_enabled(enabled: bool) -> void:
+	for peg in _peg_bodies:
+		if is_instance_valid(peg):
+			peg.collision_layer = 1 if enabled else 0
 
 
 func _on_sensor_body_entered(body: Node2D) -> void:
@@ -178,6 +186,8 @@ func _land_at_x(x: float) -> void:
 	if _finished:
 		return
 	_finished = true
+	_set_pegs_enabled(true)
+	_peg_ignore_until = 0
 	var bin_width := size.x / float(BINS)
 	var index := clampi(int(floor(clampf(x, 0.0, size.x - 1.0) / bin_width)), 0, BINS - 1)
 	if _ball != null:
