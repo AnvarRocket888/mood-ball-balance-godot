@@ -97,14 +97,6 @@ theme_override_font_sizes/font_size = 44
 text = ""
 horizontal_alignment = 1
 
-[node name="Disclaimer" type="Label" parent="Margin/Column"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 36
-text = "Simulated gambling. No real money. Chips are earned in game."
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="DropButton" type="Button" parent="Margin/Column"]
 layout_mode = 2
 text = "Drop"
