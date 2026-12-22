@@ -55,7 +55,10 @@ static func apply_skip_button(button: Button) -> void:
 ## Панель «Нет интернета».
 static func panel_style() -> StyleBox:
 	if not CoreSettings.NO_INTERNET_PANEL_TEXTURE.is_empty() and ResourceLoader.exists(CoreSettings.NO_INTERNET_PANEL_TEXTURE):
-		return _nine_patch(CoreSettings.NO_INTERNET_PANEL_TEXTURE)
+		# Готовая панель уже содержит текст: растягиваем её целиком, без 9-slice.
+		var textured := StyleBoxTexture.new()
+		textured.texture = load(CoreSettings.NO_INTERNET_PANEL_TEXTURE)
+		return textured
 	var style := StyleBoxFlat.new()
 	style.bg_color = CoreSettings.NO_INTERNET_PANEL_BG
 	style.border_color = CoreSettings.NO_INTERNET_PANEL_BORDER
@@ -89,6 +92,10 @@ static func _primary_style(background: Color) -> StyleBox:
 	flat.border_color = CoreSettings.BUTTON_PRIMARY_BORDER
 	flat.set_border_width_all(CoreSettings.BUTTON_PRIMARY_BORDER_WIDTH)
 	flat.set_corner_radius_all(CoreSettings.BUTTON_PRIMARY_RADIUS)
+	flat.content_margin_left = 28
+	flat.content_margin_right = 28
+	flat.content_margin_top = 8
+	flat.content_margin_bottom = 8
 	flat.shadow_color = Color(0, 0, 0, 0.25)
 	flat.shadow_size = 4
 	flat.shadow_offset = Vector2(0, 2)
@@ -102,6 +109,10 @@ static func _skip_style(background: Color) -> StyleBox:
 	var flat := StyleBoxFlat.new()
 	flat.bg_color = background
 	flat.set_corner_radius_all(CoreSettings.BUTTON_SKIP_RADIUS)
+	flat.content_margin_left = 20
+	flat.content_margin_right = 20
+	flat.content_margin_top = 6
+	flat.content_margin_bottom = 6
 	return flat
 
 ## 9-patch из картинки: края по трети текстуры.

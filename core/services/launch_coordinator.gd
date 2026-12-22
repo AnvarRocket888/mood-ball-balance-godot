@@ -6,11 +6,12 @@ class_name CoreLaunchCoordinator
 ## Никакой колбэк не открывает WebView сам по себе — все дороги ведут сюда.
 ## Последовательность:
 ##   1. push fast-path (cold start из уведомления);
-##   2. проверка сети → экран «Нет интернета» с Retry (режим не сохраняем);
+##   2. проверка сети → экран «Нет интернета» без повторов (режим не сохраняем;
+##      после появления сети пользователь перезапускает приложение);
 ##   3. полная цепочка: AppsFlyer (свежая GCD) + Firebase → config.php;
 ##      сохранённый game-режим не пропускает запрос — сервер решает заново;
 ##   4. решение: SUCCESS → webview (+кэш url/expires), REFUSED → game (сохраняем),
-##      ошибка сети → последний успешный url; кэша нет → Retry-экран.
+##      ошибка сети → последний успешный url; кэша нет → экран «Нет интернета».
 
 signal finished_web(url: String)
 signal finished_game
@@ -40,6 +41,9 @@ var _conversion_refresh_started := false
 var _config_conversion_status := ""
 var _transient_retries := 0
 var _decision_generation := 0
+## Payload последнего успешного config.php: повторный запрос за fresh URL
+## должен уходить с теми же данными, что уже дали 200.
+var _last_successful_payload: Dictionary = {}
 
 func _init(logger: CoreLog = null) -> void:
 	log = logger if logger != null else CoreLog.new()
@@ -86,6 +90,56 @@ func prompt_push_permission() -> String:
 		return ""
 	push_permission_needed.emit()
 	return "web"
+
+## Свежий web-URL после ответа на экран разрешений или sync push_token.
+## Ссылка из прошлого config могла устареть — WebView отдавал 404.
+## Не трогает флаги запуска, поэтому безопасен во время permission-флоу.
+func refresh_web_url() -> String:
+	var response := await refresh_web_url_result()
+	return String(response.get("url", ""))
+
+## То же, что refresh_web_url, но возвращает и результат config-запроса:
+## {"url": String, "result": int}. Нужен синку push_token, чтобы отличить
+## отказ сервера от сетевой ошибки.
+func refresh_web_url_result() -> Dictionary:
+	var af_id := native.appsflyer_get_uid()
+	if af_id.is_empty():
+		for attempt in 20:
+			await _wait(0.5)
+			af_id = native.appsflyer_get_uid()
+			if not af_id.is_empty():
+				break
+	var push_token := ""
+	var project_id := ""
+	if native.fcm_available():
+		push_token = native.fcm_get_token()
+		if push_token.is_empty():
+			push_token = String(storage.get_value("push_token", ""))
+		project_id = native.fcm_get_project_id()
+	var payload: Dictionary
+	if _last_successful_payload.is_empty():
+		payload = _build_payload(af_id, push_token, project_id)
+	else:
+		payload = _last_successful_payload.duplicate(true)
+		if not af_id.is_empty():
+			payload["af_id"] = af_id
+		if not push_token.is_empty():
+			payload["push_token"] = push_token
+		if not project_id.is_empty():
+			payload["firebase_project_id"] = project_id
+	var result := await config_client.request_config(payload)
+	var outcome := int(result["result"])
+	if outcome == CoreConfigClient.Result.SUCCESS:
+		var url := String(result["url"])
+		_last_successful_payload = payload.duplicate(true)
+		storage.set_cached_url(url, int(result["expires"]))
+		var sent_token := String(payload.get("push_token", ""))
+		if not sent_token.is_empty():
+			storage.set_synced_push_token(sent_token)
+		log.info("config", "refreshed web url")
+		return {"url": url, "result": outcome}
+	log.info("config", "fresh url failed, result=" + str(outcome))
+	return {"url": "", "result": outcome}
 
 # ── Основной флоу ─────────────────────────────────────────────────────────────
 
@@ -211,34 +265,8 @@ func _resolve(request: Dictionary) -> void:
 				if decide(int(retry_request["result"]), storage.has_cached_url()) != Decision.RETRY:
 					_resolve(retry_request)
 					return
-			log.info("launch", "network error, no cache → retry screen")
+			log.info("launch", "network error, no cache → no internet screen")
 			signals.no_internet.emit()
-			await signals.internet_retry_requested
-			log.info("launch", "retry requested")
-			_on_retry_after_error()
-
-## Повторная попытка после Retry на офлайн-экране при ошибке сети без кэша.
-func _on_retry_after_error() -> void:
-	await _init_attribution()
-	var request := await _fetch_config()
-	if _conversion_changed_since_config():
-		request = await _fetch_config()
-	match _launch_decision(int(request["result"])):
-		Decision.OPEN_WEB:
-			if not _web_allowed():
-				log.warn("launch", "organic landing without Non-organic attribution → game")
-				storage.set_launch_mode("game")
-				finished_game.emit()
-				return
-			var url := String(request["url"])
-			storage.set_cached_url(url, int(request["expires"]))
-			storage.set_launch_mode("webview")
-			_open_web_or_permission(url)
-		Decision.USE_CACHE:
-			_open_web_or_permission(storage.get_cached_url())
-		_:
-			log.warn("launch", "retry failed — game fallback (mode not saved)")
-			finished_game.emit()
 
 func _open_web_or_permission(url: String) -> void:
 	var permission := CorePushPermission.new(settings, log)
@@ -299,8 +327,24 @@ func _fetch_config() -> Dictionary:
 	_config_conversion_status = String(_conversion.get("af_status", ""))
 	_config_inflight = true
 	var af_id := native.appsflyer_get_uid()
+	if af_id.is_empty():
+		# AppsFlyer UID нужен серверу для привязки push_token. На первой
+		# установке он появляется с задержкой.
+		for attempt in 20:
+			await _wait(0.5)
+			af_id = native.appsflyer_get_uid()
+			if not af_id.is_empty():
+				break
+	log.info("attribution", "af_id=" + (af_id if not af_id.is_empty() else "empty"))
 	var push_token := ""
 	var project_id := ""
+	# Firebase на первой установке инициализируется позже, чем стартует кор.
+	# Без этого config уходит без push_token, сервер отвечает 404, и первый
+	# пуш не приходит. Ждём инициализацию FCM до config.
+	var fcm_wait := 0.0
+	while fcm_wait < settings.FCM_INIT_WAIT_SECONDS and not native.fcm_available():
+		await _wait(0.5)
+		fcm_wait += 0.5
 	if native.fcm_available():
 		await _wait_fcm_token(settings.FCM_TOKEN_WAIT_SECONDS)
 		push_token = native.fcm_get_token()
@@ -308,13 +352,24 @@ func _fetch_config() -> Dictionary:
 			push_token = String(storage.get_value("push_token", ""))
 		project_id = native.fcm_get_project_id()
 	log.info("attribution", "af_status=" + String(_conversion.get("af_status", "missing")) + " fresh=" + str(_conversion_fresh))
-	var payload := CorePayloadBuilder.new(settings, log).build(
-		_conversion, _deeplink, af_id, push_token, project_id
-	)
+	var payload := _build_payload(af_id, push_token, project_id)
 	log.info("config", "payload fields=" + str(payload.size()) + " fresh_conversion=" + str(_config_used_fresh))
 	var result := await config_client.request_config(payload)
 	_config_inflight = false
+	if int(result.get("result", CoreConfigClient.Result.NETWORK_ERROR)) == CoreConfigClient.Result.SUCCESS:
+		_last_successful_payload = payload.duplicate(true)
+		if not push_token.is_empty():
+			storage.set_synced_push_token(push_token)
 	return result
+
+func _build_payload(af_id: String, push_token: String, project_id: String) -> Dictionary:
+	# Во время раннего token sync координатор мог ещё не загрузить данные
+	# из storage — берём сохранённые, чтобы payload совпадал с запуском.
+	var conversion := _conversion if not _conversion.is_empty() else storage.get_conversion_data()
+	var deeplink := _deeplink if not _deeplink.is_empty() else storage.get_deeplink_data()
+	return CorePayloadBuilder.new(settings, log).build(
+		conversion, deeplink, af_id, push_token, project_id
+	)
 
 func _wait_fcm_token(timeout_seconds: float) -> void:
 	var elapsed := 0.0

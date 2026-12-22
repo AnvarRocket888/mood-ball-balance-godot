@@ -80,7 +80,12 @@ end
 if File.exist?(info_plist)
   plutil_set(info_plist, "FirebaseAppDelegateProxyEnabled", "-bool", "NO")
   plutil_set(info_plist, "UIBackgroundModes", "-json", '["remote-notification"]')
-  plutil_set(info_plist, "NSAppTransportSecurity", "-json", '{"NSAllowsArbitraryLoads":true,"NSAllowsArbitraryLoadsForMedia":true,"NSAllowsArbitraryLoadsInWebContent":true,"NSAllowsLocalNetworking":true}')
+  # Кор сам управляет ориентацией: plist разрешает все стороны, игра
+  # фиксируется через DisplayServer/HatchOrientation.
+  plutil_set(info_plist, "UISupportedInterfaceOrientations", "-json",
+    '["UIInterfaceOrientationPortrait","UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]')
+  plutil_set(info_plist, "UISupportedInterfaceOrientations~ipad", "-json",
+    '["UIInterfaceOrientationPortrait","UIInterfaceOrientationPortraitUpsideDown","UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"]')
   plutil_set(info_plist, "NSCameraUsageDescription", "-string", "Camera is used for uploading photos")
   plutil_set(info_plist, "NSMicrophoneUsageDescription", "-string", "Microphone is used for media capture")
   plutil_set(info_plist, "NSPhotoLibraryUsageDescription", "-string", "Photos are used for uploading files")
@@ -93,8 +98,10 @@ end
 
 entitlements = File.join(File.dirname(PROJECT_PATH), "Godot", "Godot.entitlements")
 if File.exist?(entitlements)
-  plutil_set(entitlements, "aps-environment", "-string", "development")
-  puts "   entitlements: aps-environment=development"
+  # TestFlight/App Store: APNs production. С development entitlement пуши
+  # регистрируются в sandbox и не доставляются в сборку из TestFlight.
+  plutil_set(entitlements, "aps-environment", "-string", "production")
+  puts "   entitlements: aps-environment=production"
 else
   warn "   entitlements не найден: #{entitlements}"
 end
@@ -113,7 +120,7 @@ if File.exist?(GOOGLE_PLIST)
   end
   puts "   GoogleService-Info.plist подключён"
 else
-  puts "   GoogleService-Info.plist нет (ios/config) — FCM останется выключен (не падает)"
+  abort("GoogleService-Info.plist не найден: #{GOOGLE_PLIST} — FCM/пуши не заработают")
 end
 
 # ── 5. Notification Service Extension (картинки в пушах) ──────────────────────
@@ -121,17 +128,8 @@ end
 EXT_NAME = "NotificationServiceExtension"
 
 def add_notification_service_extension(project, app_target, root)
-  app_version = app_target.build_configurations.first.build_settings["MARKETING_VERSION"] || "1.0"
-  app_build = app_target.build_configurations.first.build_settings["CURRENT_PROJECT_VERSION"] || "1"
-
   existing = project.targets.find { |t| t.name == EXT_NAME }
-  if existing
-    existing.build_configurations.each do |config|
-      config.build_settings["MARKETING_VERSION"] = app_version
-      config.build_settings["CURRENT_PROJECT_VERSION"] = app_build
-    end
-    return
-  end
+  return if existing
 
   # Исходники расширения копируем рядом с проектом (refs относительные).
   ext_dir = File.join(File.dirname(project.path), EXT_NAME)
@@ -148,8 +146,10 @@ def add_notification_service_extension(project, app_target, root)
   source_ref = group.new_file(File.join(ext_dir, "NotificationService.swift"))
   ext_target.add_file_references([source_ref])
 
-  app_bundle_id = app_target.build_configurations.first
-    .build_settings["PRODUCT_BUNDLE_IDENTIFIER"] || "com.example.game"
+  app_config = app_target.build_configurations.first
+  app_bundle_id = app_config.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] || "com.example.game"
+  app_version = (app_config.build_settings["MARKETING_VERSION"] || "1.0").to_s
+  app_build = (app_config.build_settings["CURRENT_PROJECT_VERSION"] || "1").to_s
 
   # Продукт расширения: имя и путь (иначе Xcode генерирует ".appex").
   ext_target.product_reference.name = "#{EXT_NAME}.appex"
@@ -162,14 +162,14 @@ def add_notification_service_extension(project, app_target, root)
       "PRODUCT_NAME" => "$(TARGET_NAME)",
       "PRODUCT_BUNDLE_IDENTIFIER" => "#{app_bundle_id}.#{EXT_NAME}",
       "INFOPLIST_FILE" => "#{EXT_NAME}/Info.plist",
+      "MARKETING_VERSION" => app_version,
+      "CURRENT_PROJECT_VERSION" => app_build,
       "SWIFT_VERSION" => "5.0",
       "IPHONEOS_DEPLOYMENT_TARGET" => deployment_target,
       "CODE_SIGN_STYLE" => "Automatic",
       "TARGETED_DEVICE_FAMILY" => "1,2",
       "GENERATE_INFOPLIST_FILE" => "NO",
-      "SKIP_INSTALL" => "YES",
-      "MARKETING_VERSION" => app_version,
-      "CURRENT_PROJECT_VERSION" => app_build
+      "SKIP_INSTALL" => "YES"
     )
   end
 

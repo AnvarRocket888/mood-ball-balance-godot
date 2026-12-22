@@ -137,6 +137,19 @@ func get_last_prompt_timestamp() -> int:
 func set_last_prompt_timestamp(unix_time: int) -> void:
 	set_value("push_prompt_last_shown", unix_time)
 
+# ── Синк push_token ───────────────────────────────────────────────────────────
+
+## Последний push_token, который уже отправляли серверу.
+func get_synced_push_token() -> String:
+	return String(_data.get("synced_push_token", ""))
+
+func set_synced_push_token(token: String) -> void:
+	set_value("synced_push_token", token)
+
+## Синк нужен только для непустого токена, отличного от отправленного.
+func needs_push_token_sync(token: String) -> bool:
+	return not token.is_empty() and token != get_synced_push_token()
+
 # ── Runtime-D полняемые поля payload ──────────────────────────────────────────
 
 func get_pending_push_url() -> String:

@@ -64,6 +64,15 @@ void configure_firebase() {
 	if ([projectID isKindOfClass:NSString.class]) {
 		g_project_id = [projectID copy];
 	}
+	if (g_project_id.length == 0) {
+		// options может быть недоступен сразу — читаем напрямую из plist.
+		NSString *path = [NSBundle.mainBundle pathForResource:@"GoogleService-Info" ofType:@"plist"];
+		NSDictionary *dict = path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+		id plistProject = dict[@"PROJECT_ID"];
+		if ([plistProject isKindOfClass:NSString.class]) {
+			g_project_id = [plistProject copy];
+		}
+	}
 	g_ready = YES;
 	NSLog(@"[HatchFCM] Firebase configured (project: %@)", g_project_id ?: @"unknown");
 }
@@ -75,6 +84,7 @@ void store_token(NSString *token) {
 	BOOL changed = ![g_fcm_token isEqualToString:token];
 	g_fcm_token = [token copy];
 	if (changed) {
+		NSLog(@"[HatchFCM] FCM token ready (length %lu)", (unsigned long)token.length);
 		g_fcm_events.push_json(hatch::make_event("token", {{"token", std::string(token.UTF8String ?: "")}}));
 	}
 }
@@ -179,8 +189,14 @@ void attach_apns_token(NSString *token) {
 		}
 	}
 	SEL setter = NSSelectorFromString(@"setAPNSToken:");
-	if (messaging && [messaging respondsToSelector:setter]) {
+	SEL typedSetter = NSSelectorFromString(@"setAPNSToken:type:");
+	if (messaging && [messaging respondsToSelector:typedSetter]) {
+		// TestFlight/App Store: production APNs (FIRMessagingAPNSTokenTypeProd = 2).
+		((void (*)(id, SEL, id, NSInteger))objc_msgSend)(messaging, typedSetter, data, 2);
+		NSLog(@"[HatchFCM] APNs token attached (prod)");
+	} else if (messaging && [messaging respondsToSelector:setter]) {
 		((void (*)(id, SEL, id))objc_msgSend)(messaging, setter, data);
+		NSLog(@"[HatchFCM] APNs token attached");
 	}
 }
 
@@ -212,7 +228,16 @@ public:
 	}
 
 	String get_firebase_project_id() const {
-		return hatch::to_godot(std::string(g_project_id.UTF8String ?: ""));
+		if (g_project_id.length > 0) {
+			return hatch::to_godot(std::string(g_project_id.UTF8String ?: ""));
+		}
+		NSString *path = [NSBundle.mainBundle pathForResource:@"GoogleService-Info" ofType:@"plist"];
+		NSDictionary *dict = path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+		id project = dict[@"PROJECT_ID"];
+		if ([project isKindOfClass:NSString.class]) {
+			return hatch::to_godot(std::string(((NSString *)project).UTF8String ?: ""));
+		}
+		return String();
 	}
 
 	bool is_ready() const {

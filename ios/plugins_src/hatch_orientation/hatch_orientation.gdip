@@ -1,0 +1,15 @@
+[config]
+name="HatchOrientation"
+binary="hatch_orientation.xcframework"
+
+initialization="hatch_orientation_init"
+deinitialization="hatch_orientation_deinit"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["UIKit.framework"]
+
+capabilities=[]
+
+files=[]

@@ -43,7 +43,6 @@ func _take_events(plugin_name: String) -> Array:
 	log.warn("bridge", plugin_name + ".take_events: bad payload")
 	return []
 
-
 # ── Универсальный мост (игровые плагины) ──────────────────────────────────────
 
 func plugin_available(plugin_name: String) -> bool:
@@ -192,3 +191,16 @@ func fcm_take_events() -> Array:
 
 func firebase_addon_available() -> bool:
 	return _singleton("Firebase") != null
+
+# ── Ориентация экрана ─────────────────────────────────────────────────────────
+
+## Экраны кора и WebView: следуют сенсору, даже если системный автоповорот
+## выключен (на iOS принудительный поворот делает HatchOrientation).
+func set_core_orientation() -> void:
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR)
+	_try_call("HatchOrientation", "sensor", [true])
+
+## Экран игры: фиксированная ориентация из CoreSettings.GAME_ORIENTATION.
+func set_game_orientation() -> void:
+	DisplayServer.screen_set_orientation(CoreSettings.GAME_ORIENTATION)
+	_try_call("HatchOrientation", "sensor", [false])

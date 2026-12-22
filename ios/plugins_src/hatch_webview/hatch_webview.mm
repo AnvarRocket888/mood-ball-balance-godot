@@ -6,7 +6,7 @@
 //   close()               — закрыть
 //   load_url(url)         — загрузить новый адрес (переиспользует открытое окно)
 //   is_open() -> bool
-//   set_user_agent(ua)    — суффикс UA (appid/... appname/...), применяется в open()
+//   set_user_agent(ua)    — суффикс UA, применяется в open()
 //   set_locked(bool)      — запрет закрытия (web-режим)
 //   get_current_url() -> String
 //   take_events() -> String (JSON: [{type:"closed"}])
@@ -18,7 +18,7 @@ namespace {
 
 hatch::EventQueue g_webview_events;
 HatchWebViewController *g_controller = nil;
-// Суффикс UA (appid/appname). Храним глобально: set_user_agent может прийти
+// Суффикс UA. Храним глобально: set_user_agent может прийти
 // до создания контроллера, тогда применим его при открытии.
 std::string g_user_agent_suffix;
 // Блокировка web-режима: закрытие запрещено (кнопка скрыта, close игнорируется).

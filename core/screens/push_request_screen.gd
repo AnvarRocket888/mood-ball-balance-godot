@@ -59,14 +59,16 @@ func _relayout() -> void:
 
 func _build(landscape: bool, view: Vector2) -> void:
 	var s := minf(view.x, view.y)
-	var margin_side := s * (0.045 if landscape else 0.028)
+	var margin_left := view.x * (0.075 if landscape else 0.028)
+	var margin_right := view.x * (0.045 if landscape else 0.028)
 	var gap := s * 0.026
 	var button_h := maxf(s * 0.115, 44.0)
 	var skip_h := button_h * 0.92
 
-	# Шрифты и выравнивание текста под ориентацию.
-	var title_size := int(maxf(s * (0.062 if landscape else 0.052), 20.0))
-	var subtitle_size := int(maxf(s * 0.042, 16.0))
+	# Шрифты и выравнивание текста под ориентацию. В ландшафте текст мельче
+	# и сдвинут от камеры/Dynamic Island к центру экрана.
+	var title_size := int(maxf(s * (0.046 if landscape else 0.052), 20.0))
+	var subtitle_size := int(maxf(s * (0.032 if landscape else 0.042), 16.0))
 	var button_font := int(maxf(s * 0.046, 16.0))
 	ScreenUI.apply_bold(_title, title_size)
 	_subtitle.add_theme_font_size_override("font_size", subtitle_size)
@@ -84,14 +86,14 @@ func _build(landscape: bool, view: Vector2) -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", int(margin_side))
-	margin.add_theme_constant_override("margin_right", int(margin_side))
+	margin.add_theme_constant_override("margin_left", int(margin_left))
+	margin.add_theme_constant_override("margin_right", int(margin_right))
 	# В портрете поднимаем весь блок (текст и кнопки) от нижнего края.
 	margin.add_theme_constant_override("margin_bottom", int(s * (0.07 if landscape else 0.12)))
 	add_child(margin)
 
 	if landscape:
-		_build_landscape(margin, view, margin_side, gap, s)
+		_build_landscape(margin, view, gap, s)
 	else:
 		_build_portrait(margin, gap, s)
 
@@ -114,12 +116,12 @@ func _build_portrait(margin: MarginContainer, gap: float, s: float) -> void:
 	column.add_child(_spacer(gap * 0.6))
 	_skip.reparent(column)
 
-func _build_landscape(margin: MarginContainer, view: Vector2, margin_side: float, gap: float, s: float) -> void:
+func _build_landscape(margin: MarginContainer, view: Vector2, gap: float, s: float) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(margin_side))
+	row.add_theme_constant_override("separation", int(gap * 1.4))
 	margin.add_child(row)
 
-	# Левая колонка — тексты (растягивается, низ выровнен по кнопкам).
+	# Левая колонка — тексты у нижнего края, подальше от камеры/Dynamic Island.
 	var text_column := VBoxContainer.new()
 	text_column.alignment = BoxContainer.ALIGNMENT_END
 	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -132,7 +134,7 @@ func _build_landscape(margin: MarginContainer, view: Vector2, margin_side: float
 	# Правая колонка — кнопки фиксированной ширины.
 	var button_column := VBoxContainer.new()
 	button_column.alignment = BoxContainer.ALIGNMENT_END
-	button_column.custom_minimum_size = Vector2(clampf(view.x * 0.36, 300.0, 620.0), 0)
+	button_column.custom_minimum_size = Vector2(clampf(view.x * 0.40, 360.0, 760.0), 0)
 	button_column.add_theme_constant_override("separation", 0)
 	_primary.reparent(button_column)
 	button_column.add_child(_spacer(gap * 0.6))

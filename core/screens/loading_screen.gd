@@ -12,7 +12,9 @@ extends Control
 @onready var _spinner: Control = %Spinner
 @onready var _title: Label = %Title
 @onready var _logo: TextureRect = %Logo
+@onready var _title_image: TextureRect = %TitleImage
 @onready var _vbox: VBoxContainer = %VBox
+@onready var _spacer: Control = $VBox/Spacer
 
 var _last_size := Vector2.ZERO
 
@@ -23,11 +25,21 @@ func _ready() -> void:
 	_fallback.color = Color.BLACK
 	ScreenUI.apply_background(_background, _fallback, CoreSettings.IMAGE_BACKGROUND_LOADING)
 
-	var logo_path := CoreSettings.IMAGE_LOGO
-	if logo_path.is_empty():
-		logo_path = "res://icon.svg"
-	if ResourceLoader.exists(logo_path):
-		_logo.texture = load(logo_path)
+	var title_path := CoreSettings.IMAGE_LOADING_TITLE
+	if not title_path.is_empty() and ResourceLoader.exists(title_path):
+		_title_image.texture = load(title_path)
+		_title_image.show()
+		# Готовая надпись LOADING заменяет логотип и текст, но спиннер
+		# остаётся видимым под ней.
+		_logo.hide()
+		_title.hide()
+		_spacer.hide()
+	else:
+		var logo_path := CoreSettings.IMAGE_LOGO
+		if logo_path.is_empty():
+			logo_path = "res://icon.svg"
+		if ResourceLoader.exists(logo_path):
+			_logo.texture = load(logo_path)
 
 	_title.text = CoreSettings.TEXT_LOADING
 	_title.add_theme_color_override("font_color", CoreSettings.COLOR_TEXT_PRIMARY)
@@ -44,6 +56,24 @@ func _layout() -> void:
 
 	var s := minf(view.x, view.y)
 	var portrait := view.y >= view.x
+
+	if _title_image.visible:
+		var image_width := view.x * (0.62 if portrait else 0.38)
+		var image_height := image_width * (144.0 / 563.0)
+		var image_top := view.y * (0.60 if portrait else 0.63) - image_height * 0.5
+		_title_image.position = Vector2((view.x - image_width) * 0.5, image_top)
+		_title_image.size = Vector2(image_width, image_height)
+		# Спиннер под надписью LOADING: VBox без логотипа/текста, только он.
+		var spinner_size := maxf(s * 0.08, 24.0)
+		_spinner.custom_minimum_size = Vector2(spinner_size, spinner_size)
+		_spinner.thickness = maxf(s * 0.009, 5.0)
+		_vbox.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_vbox.position = Vector2(
+			(view.x - spinner_size) * 0.5,
+			image_top + image_height + maxf(s * 0.03, 10.0)
+		)
+		_vbox.size = Vector2(spinner_size, spinner_size)
+		return
 
 	# Логотип сверху, блок загрузки снизу. Нижний отступ больше — «Loading»
 	# уходит ниже персонажа и остаётся читаемым в обеих ориентациях.

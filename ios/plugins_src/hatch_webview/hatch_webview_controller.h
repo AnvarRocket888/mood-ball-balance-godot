@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithURL:(NSURL *)url;
 - (void)loadURL:(NSURL *)url;
-/// Дописывает суффикс (appid/appname) к стандартному User-Agent WKWebView.
+/// Дописывает необязательный суффикс к стандартному User-Agent WKWebView.
 - (void)setCustomUserAgent:(nullable NSString *)userAgent;
 /// Блокировка: в web-режиме кнопка закрытия скрыта, свайп-закрытие запрещено.
 - (void)setLocked:(BOOL)locked;

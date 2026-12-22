@@ -32,7 +32,9 @@ var _poll_accum := 0.0
 var _last_fcm_token := ""
 var _fcm_token_observed := false
 var _remote_registered := false
+var _sync_inflight := false
 var _startup_push_draining := false
+var _closing_for_prompt := false
 
 func _init() -> void:
 	log = CoreLog.new()
@@ -53,23 +55,50 @@ func _ready() -> void:
 	coordinator.initialize(settings, storage, native, config_client, signals)
 	coordinator.signals.config_refreshed.connect(_on_config_refreshed)
 	get_tree().root.focus_entered.connect(_maybe_prompt_on_resume)
+	log.info("core", CoreVersion.label())
+	native.set_core_orientation()
 	_log_native_plugins()
 	storage.clear_pending_push_url()
+	# APNs-регистрация не требует разрешения и не показывает диалог. Делаем её
+	# сразу, чтобы к моменту permission-экрана APNs и FCM-токен уже были готовы
+	# и валидны, а не генерировались после нажатия Allow.
+	if native.push_available():
+		native.push_register_for_remote()
 	_startup_push_draining = true
 	_poll_native_events()
 	_startup_push_draining = false
+	if settings.dev_force_game():
+		log.warn("core", "endpoint is a stub — starting game without config flow")
+		call_deferred("_start_dev_game")
+		return
 	coordinator.run()
+
+func _start_dev_game() -> void:
+	_on_finished_game()
 
 func _process(delta: float) -> void:
 	_poll_accum += delta
-	if _poll_accum < POLL_INTERVAL:
-		return
-	_poll_accum = 0.0
-	_poll_native_events()
+	if _poll_accum >= POLL_INTERVAL:
+		_poll_accum = 0.0
+		_poll_native_events()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		_maybe_prompt_on_resume()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_back()
+
+## Системная кнопка «Назад» на Android. WebView (даже закрытый по правилам
+## web-режима) получает приоритет; без WebView приложение закрывается как обычно.
+func _handle_back() -> void:
+	if native.webview_is_open():
+		if native.webview_can_go_back():
+			native.webview_go_back()
+		elif not _web_opened:
+			native.webview_close()
+			native.set_game_orientation()
+		return
+	get_tree().quit()
 
 ## Кулдаун мог истечь, пока приложение было в фоне. При возврате показываем
 ## экран разрешений, даже если WebView уже открыт.
@@ -86,8 +115,10 @@ func _maybe_prompt_on_resume() -> void:
 	if not _last_web_url.is_empty():
 		storage.set_cached_url(_last_web_url, storage.get_cached_expires())
 	_web_opened = false
+	_closing_for_prompt = true
 	native.webview_set_locked(false)
 	native.webview_close()
+	native.set_core_orientation()
 
 # ── Публичный API для игры ────────────────────────────────────────────────────
 
@@ -96,12 +127,14 @@ func _maybe_prompt_on_resume() -> void:
 func open_in_webview(url: String, locked: bool = false, white_background: bool = false) -> void:
 	if url.is_empty():
 		return
+	native.set_core_orientation()
 	_last_web_url = url
 	_web_open_requested_msec = Time.get_ticks_msec()
 	var should_lock := locked or _web_opened
 	if native.webview_available():
-		# appid/appname обязательны в UA: серверная аналитика проверяет их.
-		native.webview_set_user_agent(settings.webview_user_agent())
+		# appid/appname добавляются только при включённом переключателе;
+		# по умолчанию — стандартный User-Agent WKWebView.
+		native.webview_set_user_agent(settings.webview_user_agent_suffix())
 		native.webview_set_locked(should_lock)
 		native.webview_set_white_background(white_background)
 		native.webview_open(url)
@@ -120,6 +153,7 @@ func close_webview() -> void:
 		log.warn("core", "webview is locked in web mode")
 		return
 	native.webview_close()
+	native.set_game_orientation()
 
 ## Вызов метода игрового нативного плагина. Нет плагина — null.
 func call_native(plugin_name: String, method: String, args: Array = []) -> Variant:
@@ -130,6 +164,7 @@ func call_native(plugin_name: String, method: String, args: Array = []) -> Varia
 func _connect_signals() -> void:
 	config_client.name = "ConfigClient"
 	add_child(config_client)
+	signals.no_internet.connect(native.set_core_orientation)
 	coordinator.finished_web.connect(_on_finished_web)
 	coordinator.finished_game.connect(_on_finished_game)
 	coordinator.push_permission_needed.connect(_on_push_permission_needed)
@@ -168,6 +203,7 @@ func _poll_native_events() -> void:
 					push_system_result(String(event.get("granted", "0")) == "1")
 				"apns":
 					log.info("push", "APNs token received")
+					_sync_after_apns()
 		# APNs-регистрацию обновляем после того, как система подтвердила
 		# разрешение. Ранний вызов до permission может сбить доставку.
 		if not _remote_registered and CorePushPermission.system_grants(native.push_get_authorization_status()):
@@ -201,6 +237,16 @@ func _poll_native_events() -> void:
 			if event is Dictionary:
 				signals.native_event.emit(plugin_name, event)
 
+	# Закрытие WebView, открытого игрой: возвращаем фиксированную ориентацию.
+	# В web-режиме закрытие обрабатывается ниже (переоткрытие).
+	for event in native.webview_take_events():
+		if not (event is Dictionary) or String(event.get("type", "")) != "closed":
+			continue
+		if _closing_for_prompt:
+			_closing_for_prompt = false
+		elif not _web_opened:
+			native.set_game_orientation()
+
 	# В web-режиме WebView нельзя закрыть: если он всё же пропал (системный
 	# жест, вызов close), открываем его заново. Фантик при этом не показываем.
 	if _web_opened:
@@ -223,6 +269,7 @@ func _on_finished_web(url: String) -> void:
 		return
 	log.info("core", "opening web: " + _short(url))
 	_web_opened = true
+	native.set_core_orientation()
 	# После удачного config привязываем push token, даже если он пришёл раньше.
 	_sync_token_background()
 	# Решение принято — реально открываем нативный WebView. Раньше сигнал
@@ -232,6 +279,9 @@ func _on_finished_web(url: String) -> void:
 
 func _on_finished_game() -> void:
 	log.info("core", "opening game")
+	native.set_game_orientation()
+	# Если пришёл новый токен — отправляем его серверу. Тот же токен повторно не шлём.
+	_sync_token_background()
 	signals.open_game.emit()
 
 ## Свежая атрибуция пришла позже первого config: обновляем уже открытый URL.
@@ -255,6 +305,7 @@ func _on_config_refreshed(url: String) -> void:
 func _on_push_permission_needed() -> void:
 	log.info("push", "request screen shown")
 	_permission_pending = true
+	native.set_core_orientation()
 	storage.set_last_prompt_timestamp(int(Time.get_unix_time_from_system()))
 	signals.show_push_request.emit()
 
@@ -324,16 +375,31 @@ func _finish_push_request() -> void:
 	_permission_pending = false
 	# После Allow даём FCM время выдать токен и сразу отправляем его на
 	# backend: иначе первый тестовый пуш может уйти на ещё неизвестный токен.
+	var fresh_url := ""
 	if _remote_registered and native.fcm_available():
-		for attempt in 10:
+		# APNs регистрация асинхронная: не отправляем кэшированный FCM-токен
+		# до привязки APNs, иначе сервер сохранит нерабочий токен.
+		for attempt in 8:
+			if not native.push_get_apns_token().is_empty():
+				break
+			await get_tree().create_timer(0.25).timeout
+		if not native.push_get_apns_token().is_empty():
+			await get_tree().create_timer(0.5).timeout
+		for attempt in 20:
 			if not native.fcm_get_token().is_empty():
 				break
 			await get_tree().create_timer(0.5).timeout
-		await _sync_token_background()
+		fresh_url = await _sync_token_background()
 	# Ссылка из пуша важнее сохранённого config-URL: пользователь пришёл
 	# именно по ней, и Skip/Allow не должны её подменять.
 	var url := _pending_web_url
 	_pending_web_url = ""
+	if url.is_empty():
+		url = fresh_url
+	if url.is_empty():
+		# Ссылка из config до показа пуш-экрана/системного диалога могла
+		# устареть — получаем свежую прямо перед открытием WebView.
+		url = await coordinator.refresh_web_url()
 	if url.is_empty():
 		url = storage.get_cached_url()
 	if url.is_empty():
@@ -352,34 +418,55 @@ func _known_push_token() -> String:
 		token = String(storage.get_value("push_token", ""))
 	return token
 
-func _sync_token_background() -> void:
-	var token := _known_push_token()
-	if token.is_empty():
-		return
-	# Фоновая досылка: токен появился после config-запроса (ТЗ 4.2).
-	# Отправляем независимо от режима: иначе в game-режиме сервер не узнает
-	# push_token и первые пуши не доходят.
-	var af_id := native.appsflyer_get_uid()
-	var payload := CorePayloadBuilder.new(settings, log).build(
-		storage.get_conversion_data(),
-		storage.get_deeplink_data(),
-		af_id,
-		token,
-		native.fcm_get_project_id()
-	)
-	log.info("push", "token появился — background sync")
-	await _send_token_sync(payload)
+## APNs-токен приходит асинхронно после разрешения. Firebase привязывает его
+## к FCM-токену и может перевыпустить токен — синхронизируем после привязки.
+func _sync_after_apns() -> void:
+	await get_tree().create_timer(0.75).timeout
+	for attempt in 6:
+		if not native.fcm_get_token().is_empty():
+			break
+		await get_tree().create_timer(0.5).timeout
+	await _sync_token_background()
 
-func _send_token_sync(payload: Dictionary) -> void:
-	storage.set_value("push_token_sync_pending", true)
-	for attempt in 3:
-		var result := await config_client.request_config(payload)
-		var outcome := int(result.get("result", CoreConfigClient.Result.NETWORK_ERROR))
-		if outcome == CoreConfigClient.Result.SUCCESS:
-			storage.set_value("push_token_sync_pending", false)
-			return
-		log.warn("push", "token sync failed, retry %d/3" % (attempt + 1))
-		await get_tree().create_timer(float(attempt + 1)).timeout
+func _sync_token_background() -> String:
+	if _sync_inflight:
+		return ""
+	var token := _known_push_token()
+	if not storage.needs_push_token_sync(token):
+		return ""
+	_sync_inflight = true
+	# Сервер привязывает push_token к af_id. На первой установке AppsFlyer UID
+	# может появиться позже FCM-токена — без него pnsynd потом отвечает 404.
+	var af_id := native.appsflyer_get_uid()
+	if af_id.is_empty():
+		for attempt in 20:
+			await get_tree().create_timer(0.5).timeout
+			af_id = native.appsflyer_get_uid()
+			if not af_id.is_empty():
+				break
+	if af_id.is_empty():
+		_sync_inflight = false
+		log.warn("push", "token sync skipped: af_id not ready")
+		return ""
+	# Синк отправляем только при смене токена. Отказ сервера тоже считаем
+	# отправкой, чтобы не повторять одинаковый запрос бесконечно.
+	log.info("push", "token changed — background sync")
+	var response := await coordinator.refresh_web_url_result()
+	_sync_inflight = false
+	var outcome := int(response.get("result", CoreConfigClient.Result.NETWORK_ERROR))
+	var url := String(response.get("url", ""))
+	if not url.is_empty():
+		storage.set_synced_push_token(token)
+	elif outcome == CoreConfigClient.Result.REFUSED:
+		storage.set_synced_push_token(token)
+		log.info("push", "token sync refused — token marked sent")
+	else:
+		log.warn("push", "token sync failed (network)")
+	# Токен мог смениться, пока шёл запрос — отправим новый отдельно.
+	var current := _known_push_token()
+	if current != token and storage.needs_push_token_sync(current):
+		call_deferred("_sync_token_background")
+	return url
 
 func _on_fcm_token_refresh(token: String) -> void:
 	if token.is_empty() or token == _last_fcm_token:

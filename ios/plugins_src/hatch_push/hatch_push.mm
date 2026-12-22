@@ -198,6 +198,7 @@ void post_apns_token(NSString *token) {
 	}
 	g_push_events.push_json(hatch::make_event("apns", {{"token", std::string(token.UTF8String ?: "")}}));
 	// HatchFCM подписан на это уведомление (установка APNSToken в Firebase).
+	NSLog(@"[HatchPush] APNs token received");
 	[NSNotificationCenter.defaultCenter postNotificationName:@"HatchPushAPNsToken"
 		object:nil
 		userInfo:token ? @{ @"token": token } : @{}];

@@ -7,7 +7,7 @@ var thickness := 8.0
 var speed := 3.0
 
 var _angle := 0.0
-var _sweep := 120.0
+var _sweep := 240.0
 
 func _process(delta: float) -> void:
 	_angle = fmod(_angle + delta * speed, TAU)

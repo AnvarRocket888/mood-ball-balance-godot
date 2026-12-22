@@ -14,14 +14,18 @@ const BUNDLE_ID := "com.jbrady26.moodballbalance"
 ## Заполняется `make setup` из project_config.yaml.
 const APP_STORE_ID := "6808678787"
 
-## Название приложения для User-Agent WebView (appname/...).
-## Должно совпадать с названием в сторе; пробелы станут «_».
-## Заполняется `make setup` из project_config.yaml.
+
+## Название приложения для appname/... в User-Agent (пробелы станут «_»).
 const APP_NAME := "Mood Ball Balance"
 
-## Суффикс User-Agent с обязательными appid/appname для встроенного WebView.
-func webview_user_agent() -> String:
-	return CoreUserAgent.build(APP_STORE_ID, APP_NAME)
+## Добавлять appid/appname и их значения в User-Agent встроенного WebView.
+## false (по умолчанию) — стандартный User-Agent WKWebView без них.
+const WEBVIEW_USER_AGENT_APP_INFO := false
+
+## Суффикс User-Agent для WebView с учётом переключателя.
+## Пустая строка — стандартный User-Agent WKWebView.
+func webview_user_agent_suffix() -> String:
+	return CoreUserAgent.suffix(WEBVIEW_USER_AGENT_APP_INFO, APP_STORE_ID, APP_NAME)
 
 ## AppsFlyer dev key (dashboard.appsflyer.com → App Settings).
 const APPSFLYER_DEV_KEY := "5Y9wdfJfs4dug3ogdte4v8"
@@ -30,6 +34,13 @@ const APPSFLYER_DEV_KEY := "5Y9wdfJfs4dug3ogdte4v8"
 
 ## Базовый URL сервера без завершающего слэша. Эндпоинты: /config.php, /interaction.php.
 const ENDPOINT_URL := "https://mood-ball-balance.com"
+
+
+## Пока endpoint — заглушка, gray-сборка не может получить решение config.php.
+## В этом режиме игра запускается сразу, без сети. После установки реального
+## ENDPOINT_URL обход отключается сам.
+func dev_force_game() -> bool:
+	return ENDPOINT_URL.strip_edges().is_empty() or ENDPOINT_URL.contains("your-server.com")
 
 ## Таймаут запроса к config.php, секунды (ТЗ: обычно 8–15).
 const CONFIG_REQUEST_TIMEOUT := 10.0
@@ -44,8 +55,11 @@ const FIRST_LAUNCH_ATTRIBUTION_GRACE_SECONDS := 5.0
 ## Таймаут HEAD-проверки сети при старте, секунды.
 const NETWORK_CHECK_TIMEOUT := 5.0
 
+## Сколько ждём инициализацию Firebase/FCM перед config, секунды.
+const FCM_INIT_WAIT_SECONDS := 10.0
+
 ## Сколько ждём FCM-токен перед config-запросом, секунды.
-const FCM_TOKEN_WAIT_SECONDS := 6.0
+const FCM_TOKEN_WAIT_SECONDS := 8.0
 
 ## Сколько секунд даём доставке cold-start push-тапа после старта.
 const PUSH_ARRIVAL_GRACE_SECONDS := 0.5
@@ -65,6 +79,9 @@ const PUSH_PROMPT_COOLDOWN_DAYS := 3
 
 ## Логотип на экране загрузки (пусто — иконка проекта icon.svg).
 const IMAGE_LOGO := "res://game/assets/images/branding/loading_wordmark.png"
+
+## Готовая надпись LOADING (если задана, заменяет логотип и текст; спиннер остаётся).
+const IMAGE_LOADING_TITLE := ""
 
 ## Фон экрана загрузки.
 const IMAGE_BACKGROUND_LOADING := "res://game/assets/images/backgrounds/background_nebula_soft.png"
@@ -123,12 +140,13 @@ const NO_INTERNET_PANEL_BORDER_WIDTH := 3
 const NO_INTERNET_PANEL_RADIUS := 8
 const NO_INTERNET_PANEL_TEXT := Color("#FFFFFF")
 const NO_INTERNET_PANEL_TEXTURE := ""
+## true — в текстуре панели уже есть текст, отдельный Label скрывается.
+const NO_INTERNET_PANEL_BAKED_TEXT := false
 
 # ── UI: тексты экранов ────────────────────────────────────────────────────────
 
 const TEXT_LOADING := "Loading..."
 const TEXT_NO_INTERNET_MESSAGE := "Please, check your internet connection and restart"
-const TEXT_NO_INTERNET_RETRY := "RETRY"
 
 const TEXT_PUSH_TITLE := "Allow notifications about bonuses and promos"
 const TEXT_PUSH_SUBTITLE := "Stay tuned with best offers from our casino"
@@ -145,3 +163,14 @@ const URL_HELP := "https://mood-ball-balance.com/support.html"
 ## Сцена игры, которая показывается в режиме «игра» (в этом репозитории — фантик).
 ## При переносе кора укажите сцену вашей игры.
 const GAME_SCENE := "res://game/scenes/app.tscn"
+
+# ── Ориентация ────────────────────────────────────────────────────────────────
+
+## Ориентация экрана игры (DisplayServer.ScreenOrientation): 0 landscape,
+## 1 portrait, 2 reverse landscape, 3 reverse portrait.
+##
+## Экран игры НЕ поворачивается. Экраны кора и WebView — наоборот, следуют
+## сенсору даже при заблокированном системном автоповороте.
+## Значение должно совпадать с display/window/handheld/orientation в project.godot;
+## меняйте оба места вместе.
+const GAME_ORIENTATION := 1

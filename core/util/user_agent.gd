@@ -3,8 +3,8 @@ class_name CoreUserAgent
 
 ## User-Agent для встроенного WebView.
 ##
-## Требования серверной аналитики:
-## - обязательны параметры appid и appname;
+## При включённом WEBVIEW_USER_AGENT_APP_INFO в User-Agent добавляются
+## параметры appid и appname:
 ## - appid — строго числовой Apple ID (только цифры);
 ## - appname — название приложения, спецсимволы разрешены (например «_»),
 ##   но не должно быть percent-кодирования вида %20.
@@ -17,7 +17,15 @@ const PARAM_APP_NAME := "appname"
 const FALLBACK_APP_NAME := "app"
 
 
-## Собирает суффикс для User-Agent: `appid/1234567890 appname/My_App`.
+## Возвращает суффикс для User-Agent или пустую строку, если переключатель
+## выключен (стандартный User-Agent WKWebView без appid/appname).
+static func suffix(enabled: bool, apple_app_id: String, app_name: String) -> String:
+	if not enabled:
+		return ""
+	return build(apple_app_id, app_name)
+
+
+## Собирает суффикс для User-Agent: `appid/6773637571 appname/Zeus`.
 static func build(apple_app_id: String, app_name: String) -> String:
 	return "%s/%s %s/%s" % [
 		PARAM_APP_ID,

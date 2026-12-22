@@ -35,7 +35,6 @@ func _ready() -> void:
 	HatchCore.signals.open_game.connect(_on_open_game)
 	HatchCore.signals.no_internet.connect(_on_no_internet)
 	HatchCore.signals.show_push_request.connect(_on_show_push_request)
-	HatchCore.signals.internet_retry_requested.connect(_on_retry)
 	HatchCore.signals.webview_closed.connect(_on_webview_closed)
 
 func _on_open_web(_url: String) -> void:
@@ -55,11 +54,6 @@ func _on_no_internet() -> void:
 		_no_internet = NO_INTERNET_SCENE.instantiate()
 		add_child(_no_internet)
 	_no_internet.show_screen()
-
-func _on_retry() -> void:
-	_hide_no_internet()
-	_show_loading()
-	HatchCore.coordinator.run()
 
 func _on_show_push_request() -> void:
 	_release_game()

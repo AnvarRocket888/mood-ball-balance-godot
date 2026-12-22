@@ -3,7 +3,7 @@ class_name CorePayloadBuilder
 
 ## Сборка payload для POST /config.php.
 ##
-## Правила (зафиксированы в roadmap):
+## Правила (по ТЗ):
 ## - все поля AppsFlyer conversion data передаются в исходном виде, без переименований;
 ## - UDL/deeplink данные дополняют payload; при совпадении ключей приоритет у conversion;
 ## - обязательные поля приложения: af_id, bundle_id, os, store_id, locale;

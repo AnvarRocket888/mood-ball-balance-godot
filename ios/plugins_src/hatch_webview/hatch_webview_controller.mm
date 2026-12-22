@@ -156,7 +156,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		[closeButton.heightAnchor constraintEqualToConstant:36],
 	]];
 
-	// UA собирается из стандартного UA WKWebView + appid/appname.
+	// UA собирается из стандартного UA WKWebView + суффикс из настроек.
 	// Именно поэтому первый запрос стартует после получения navigator.userAgent.
 	[self prepareUserAgentThenLoadInitialURL];
 }
@@ -271,7 +271,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	}
 	NSString *base = self.defaultUserAgent;
 	// Суффикс дописывается к стандартному UA, чтобы не ломать сайты,
-	// которым важны Safari-токены. appid/appname при этом всегда присутствуют.
+	// которым важны Safari-токены; суффикс при этом не ломает стандартные токены.
 	self.webView.customUserAgent = base.length > 0
 		? [base stringByAppendingFormat:@" %@", suffix]
 		: suffix;
