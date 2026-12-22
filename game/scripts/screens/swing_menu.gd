@@ -101,14 +101,21 @@ func _build() -> void:
 	journal.setup("Journal", "secondary")
 	journal.pressed.connect(func(): journal_requested.emit())
 	column.add_child(journal)
+	var links := HBoxContainer.new()
+	links.add_theme_constant_override("separation", int(UiScale.px(8)))
+	column.add_child(links)
 	var policy := AppButton.new()
 	policy.setup("Privacy Policy", "secondary")
+	policy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	policy.custom_minimum_size = Vector2(0, UiScale.px(46))
 	policy.pressed.connect(func(): policy_requested.emit())
-	column.add_child(policy)
+	links.add_child(policy)
 	var support := AppButton.new()
 	support.setup("Support", "secondary")
+	support.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	support.custom_minimum_size = Vector2(0, UiScale.px(46))
 	support.pressed.connect(func(): support_requested.emit())
-	column.add_child(support)
+	links.add_child(support)
 	for child in column.get_children():
 		if child is Button:
 			child.custom_minimum_size = Vector2(0, UiScale.px(46))
