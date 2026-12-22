@@ -2,6 +2,7 @@ class_name BallControl
 
 const MAX_SPEED := 1350.0
 const ACCEL := 5200.0
+const MAX_FALL_SPEED := 6000.0
 
 
 static func direction(left_held: bool, right_held: bool) -> int:
@@ -18,3 +19,7 @@ static func unstuck_velocity(current: Vector2) -> Vector2:
 static func horizontal_velocity(current_x: float, direction_value: int, delta: float) -> float:
 	var dir := clampi(direction_value, -1, 1)
 	return move_toward(current_x, float(dir) * MAX_SPEED, ACCEL * delta)
+
+
+static func clamp_fall_speed(current_y: float) -> float:
+	return minf(current_y, MAX_FALL_SPEED)

@@ -26,6 +26,14 @@ func run(t) -> void:
 	t.ok(app.lucky != null, "lucky exists")
 	t.ok(app.menu.has_signal("lucky_requested"), "lucky signal")
 	t.ok(app.menu.has_signal("policy_requested"), "policy signal")
+	t.ok(app.menu.has_signal("support_requested"), "support signal")
+	t.ok(app.play._ball is RigidBody2D, "ball is physics body")
+	t.ok(app.play._ball.gravity_scale > 0.0, "ball falls under gravity")
+	var has_peg := false
+	for node in app.play._objects:
+		if node is SwingPeg:
+			has_peg = true
+	t.ok(not has_peg, "no invisible pegs spawned")
 	app._show_lucky()
 	t.ok(app.lucky.visible and not app.menu.visible, "lucky shown")
 	t.ok(app.store.lucky_chips >= 0, "lucky chips available")

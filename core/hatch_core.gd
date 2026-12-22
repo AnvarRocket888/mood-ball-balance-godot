@@ -145,7 +145,7 @@ func open_policy() -> void:
 	open_in_webview(settings.URL_PRIVACY_POLICY, false, true)
 
 func open_help() -> void:
-	open_in_webview(settings.URL_HELP)
+	open_in_webview(settings.URL_HELP, false, true)
 
 func close_webview() -> void:
 	# Основной web-режим не закрывается: игра под ним не должна открыться.

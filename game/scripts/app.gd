@@ -110,6 +110,7 @@ func _ready() -> void:
 	menu.history_requested.connect(_show_history)
 	menu.journal_requested.connect(func(): _show_journal(0))
 	menu.policy_requested.connect(_open_policy)
+	menu.support_requested.connect(_open_support)
 
 	shop = load("res://game/scenes/screens/swing_shop_screen.tscn").instantiate()
 	shop.name = "Shop"
@@ -193,6 +194,14 @@ func _open_policy() -> void:
 		core.call("open_policy")
 	else:
 		OS.shell_open("https://mood-ball-balance.com/privacy-policy.html")
+
+
+func _open_support() -> void:
+	var core := _core()
+	if core != null and core.has_method("open_help"):
+		core.call("open_help")
+	else:
+		OS.shell_open("https://mood-ball-balance.com/support.html")
 
 
 func _show_menu() -> void:

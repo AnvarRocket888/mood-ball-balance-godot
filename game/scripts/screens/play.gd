@@ -6,7 +6,7 @@ signal menu_requested
 
 const GRAVITY_BOOST := 1.0
 const CHUNK_HEIGHT := 650.0
-const MAX_FALL_SPEED := 1050.0
+const MAX_FALL_SPEED := BallControl.MAX_FALL_SPEED
 const START_FALL_SPEED := 220.0
 
 var app: GameApp
@@ -416,7 +416,7 @@ func _physics_process(delta: float) -> void:
 	direction = clampi(direction, -1, 1)
 	var velocity := _ball.linear_velocity
 	velocity.x = BallControl.horizontal_velocity(velocity.x, direction, delta)
-	velocity.y = minf(velocity.y, MAX_FALL_SPEED)
+	velocity.y = BallControl.clamp_fall_speed(velocity.y)
 	if absf(velocity.y) < 35.0:
 		_stuck_time += delta
 	else:
@@ -460,10 +460,6 @@ func _spawn_chunk(y: float) -> void:
 		var pos := Vector2(_rng.randf_range(150.0, _screen_w - 150.0), y + _rng.randf_range(100.0, 560.0))
 		_spawn_score(pos, _rng.randi_range(1, 3))
 
-	for i in 4:
-		var pos := Vector2(_rng.randf_range(110.0, _screen_w - 110.0), y + _rng.randf_range(80.0, 620.0))
-		_spawn_peg(pos)
-
 
 func _spawn_score(pos: Vector2, value: int) -> void:
 	var star := SwingScore.new()
@@ -472,16 +468,6 @@ func _spawn_score(pos: Vector2, value: int) -> void:
 	star.collected.connect(_on_score_collected)
 	_world.add_child(star)
 	_objects.append(star)
-
-
-func _spawn_peg(pos: Vector2) -> void:
-	for node in _objects:
-		if node is SwingPeg and node.position.distance_to(pos) < UiScale.px(40):
-			return
-	var peg := SwingPeg.new()
-	peg.position = pos
-	_world.add_child(peg)
-	_objects.append(peg)
 
 
 func _spawn_hazard(pos: Vector2) -> void:
