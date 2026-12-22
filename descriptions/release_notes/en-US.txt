@@ -1,3 +1,1 @@
-Lucky Drop is here.
-New trails: Mint, Ice, Ember, Violet, and Lime
-SWING balance and stability fixes
+Menu update and ball physics invisible peg fix.
