@@ -52,9 +52,9 @@ func test_ball_control(t) -> void:
 	if control == null:
 		t.ok(false, "BallControl exists")
 		return
-	t.ok(control.MAX_FALL_SPEED >= 5000.0, "fall speed cap is very high")
+	t.eq(control.MAX_FALL_SPEED, 1050.0, "fall speed cap restored")
 	t.nearly(control.clamp_fall_speed(control.MAX_FALL_SPEED + 500.0), control.MAX_FALL_SPEED, 0.01, "fall speed clamped to cap")
-	t.nearly(control.clamp_fall_speed(1200.0), 1200.0, 0.01, "normal fall speed untouched")
+	t.nearly(control.clamp_fall_speed(900.0), 900.0, 0.01, "normal fall speed untouched")
 	t.nearly(control.horizontal_velocity(0.0, 0, 0.1), 0.0, 0.01, "idle keeps zero")
 	t.nearly(control.horizontal_velocity(420.0, 0, 0.1), 0.0, 0.01, "release decays to zero")
 	t.nearly(control.horizontal_velocity(0.0, 1, 1.0), control.MAX_SPEED, 0.01, "right reaches max")

@@ -2,7 +2,7 @@ class_name BallControl
 
 const MAX_SPEED := 1350.0
 const ACCEL := 5200.0
-const MAX_FALL_SPEED := 6000.0
+const MAX_FALL_SPEED := 1050.0
 
 
 static func direction(left_held: bool, right_held: bool) -> int:
