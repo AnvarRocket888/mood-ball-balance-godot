@@ -107,6 +107,53 @@ platform :ios do
     )
   end
 
+  # Создаёт App ID в Developer Portal, если его ещё нет: match не умеет
+  # создавать bundle id для NotificationServiceExtension.
+  def ensure_app_store_bundle_id(identifier, name)
+    require "base64"
+    require "json"
+    require "jwt"
+    require "net/http"
+    require "openssl"
+    require "uri"
+
+    key_id = ENV["APPSTORE_KEY_ID"].to_s
+    issuer_id = ENV["APPSTORE_ISSUER_ID"].to_s
+    raw_key = ENV["APPSTORE_P8"].to_s
+    return if key_id.empty? || issuer_id.empty? || raw_key.empty?
+
+    key_content = raw_key.include?("BEGIN PRIVATE KEY") ? raw_key : Base64.decode64(raw_key)
+    token = JWT.encode(
+      { iss: issuer_id, iat: Time.now.to_i, exp: Time.now.to_i + 1200, aud: "appstoreconnect-v1" },
+      OpenSSL::PKey::EC.new(key_content),
+      "ES256",
+      { kid: key_id }
+    )
+    headers = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    http = Net::HTTP.new("api.appstoreconnect.apple.com", 443)
+    http.use_ssl = true
+
+    filter = URI.encode_www_form_component(identifier)
+    response = http.request(Net::HTTP::Get.new("/v1/bundleIds?filter%5Bidentifier%5D=#{filter}", headers))
+    unless response.is_a?(Net::HTTPSuccess)
+      UI.user_error!("App Store Connect API bundleIds GET failed: HTTP #{response.code} #{response.body}")
+    end
+    existing = JSON.parse(response.body).fetch("data", [])
+    unless existing.any? { |item| item.dig("attributes", "identifier") == identifier }
+      body = JSON.generate({
+        data: {
+          type: "bundleIds",
+          attributes: { identifier: identifier, name: name, platform: "IOS" }
+        }
+      })
+      response = http.request(Net::HTTP::Post.new("/v1/bundleIds", headers).tap { |req| req.body = body })
+      unless response.is_a?(Net::HTTPSuccess)
+        UI.user_error!("App Store Connect API bundleIds POST failed: HTTP #{response.code} #{response.body}")
+      end
+      UI.message("Registered App ID #{identifier}")
+    end
+  end
+
   # ── Первичная настройка CI ──────────────────────────────────────────────────
 
   # Плагин github_action генерирует RSA 2048, который GitHub теперь отклоняет
@@ -156,6 +203,7 @@ platform :ios do
   desc "Create/update codesigning certificates (match appstore)"
   lane :sync_certificates do
     api_key = appstore_api_key_from_content
+    ensure_app_store_bundle_id(extension_bundle_id, "Notification Service Extension")
     match(match_options(api_key, main_bundle_id, main_profile_name))
     match(match_options(api_key, extension_bundle_id, extension_profile_name))
   end
@@ -163,6 +211,7 @@ platform :ios do
   desc "Sync codesigning certificates and provisioning profiles for build"
   lane :sync_certificates_for_build do
     api_key = appstore_api_key_from_file
+    ensure_app_store_bundle_id(extension_bundle_id, "Notification Service Extension") unless white_build?
     match(match_options(api_key, main_bundle_id, main_profile_name))
     match(match_options(api_key, extension_bundle_id, extension_profile_name)) unless white_build?
   end
