@@ -122,7 +122,6 @@ jobs:
             }
           fi
           chmod 600 "$KEY_PATH"
-          echo "APP_STORE_CONNECT_API_KEY_PATH=$KEY_PATH" >> $GITHUB_ENV
 
       - name: Install Fastlane dependencies
         run: bundle install

@@ -100,11 +100,7 @@ platform :ios do
   end
 
   def appstore_api_key_from_file
-    app_store_connect_api_key(
-      key_id:       ENV["APPSTORE_KEY_ID"],
-      issuer_id:    ENV["APPSTORE_ISSUER_ID"],
-      key_filepath: ENV["APP_STORE_CONNECT_API_KEY_PATH"]
-    )
+    appstore_api_key_from_content
   end
 
   # Создаёт App ID в Developer Portal, если его ещё нет: match не умеет
