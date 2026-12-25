@@ -69,34 +69,18 @@ func _build(landscape: bool, view: Vector2) -> void:
 	_panel_margin.add_theme_constant_override("margin_top", int(panel_h * 0.10))
 	_panel_margin.add_theme_constant_override("margin_bottom", int(panel_h * 0.10))
 
-	# Новое дерево: портрет — панель по центру, ландшафт — справа.
+	# Панель по центру в обеих ориентациях.
 	var new_root: Control
 	var stack := VBoxContainer.new()
 	stack.custom_minimum_size.x = panel_w
-
-	if landscape:
-		var margin_root := MarginContainer.new()
-		margin_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-		margin_root.add_theme_constant_override("margin_left", int(view.x * 0.04))
-		margin_root.add_theme_constant_override("margin_right", int(view.x * 0.04))
-		add_child(margin_root)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 0)
-		margin_root.add_child(row)
-		var left_space := Control.new()
-		left_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(left_space)
-		stack.alignment = BoxContainer.ALIGNMENT_CENTER
-		stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(stack)
-		new_root = margin_root
-	else:
-		var center := CenterContainer.new()
-		center.set_anchors_preset(Control.PRESET_FULL_RECT)
-		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(center)
-		center.add_child(stack)
-		new_root = center
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	center.add_child(stack)
+	new_root = center
 
 	_panel.reparent(stack)
 
