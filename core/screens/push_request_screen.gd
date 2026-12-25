@@ -8,6 +8,7 @@ extends Control
 
 @onready var _background: TextureRect = %Background
 @onready var _fallback: ColorRect = %BackgroundFallback
+@onready var _logo: TextureRect = %Logo
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
 @onready var _primary: Button = %PrimaryButton
@@ -22,6 +23,12 @@ func _ready() -> void:
 
 	_fallback.color = Color.BLACK
 	ScreenUI.apply_background(_background, _fallback, CoreSettings.IMAGE_BACKGROUND_PUSH)
+
+	if not CoreSettings.IMAGE_LOGO.is_empty() and ResourceLoader.exists(CoreSettings.IMAGE_LOGO):
+		_logo.texture = load(CoreSettings.IMAGE_LOGO)
+		_logo.show()
+	else:
+		_logo.hide()
 
 	_title.text = CoreSettings.TEXT_PUSH_TITLE
 	_subtitle.text = CoreSettings.TEXT_PUSH_SUBTITLE
@@ -59,6 +66,7 @@ func _relayout() -> void:
 
 func _build(landscape: bool, view: Vector2) -> void:
 	var s := minf(view.x, view.y)
+	_place_logo(landscape, view)
 	var margin_left := view.x * (0.075 if landscape else 0.028)
 	var margin_right := view.x * (0.045 if landscape else 0.028)
 	var gap := s * 0.026
@@ -146,3 +154,11 @@ func _spacer(height: float) -> Control:
 	spacer.custom_minimum_size = Vector2(0, maxf(height, 1.0))
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return spacer
+
+func _place_logo(landscape: bool, view: Vector2) -> void:
+	if not _logo.visible:
+		return
+	var logo_size := view.y * 0.72 if landscape else view.x * 0.84
+	var center := Vector2(view.x * 0.5, view.y * (0.30 if landscape else 0.36))
+	_logo.position = center - Vector2(logo_size, logo_size) * 0.5
+	_logo.size = Vector2(logo_size, logo_size)

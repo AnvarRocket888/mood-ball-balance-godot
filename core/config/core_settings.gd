@@ -77,20 +77,20 @@ const PUSH_PROMPT_COOLDOWN_DAYS := 3
 #
 # Пути можно указывать и на файлы вне core/assets (любой res:// путь).
 
-## Логотип на экране загрузки (пусто — иконка проекта icon.svg).
-const IMAGE_LOGO := ""
+## Логотип экрана запроса уведомлений.
+const IMAGE_LOGO := "res://core/assets/logo.png"
 
 ## Готовая надпись LOADING (если задана, заменяет логотип и текст; спиннер остаётся).
-const IMAGE_LOADING_TITLE := "res://game/assets/images/branding/loading_wordmark.png"
+const IMAGE_LOADING_TITLE := "res://core/assets/loading_title.png"
 
 ## Фон экрана загрузки.
-const IMAGE_BACKGROUND_LOADING := "res://game/assets/images/backgrounds/background_nebula_soft.png"
+const IMAGE_BACKGROUND_LOADING := "res://core/assets/bg_loading_nointernet.png"
 
-## Фон экрана запроса уведомлений (обычно одна картинка со всеми артами и логотипом).
-const IMAGE_BACKGROUND_PUSH := "res://game/assets/images/backgrounds/background_nebula_horizon.png"
+## Фон экрана запроса уведомлений.
+const IMAGE_BACKGROUND_PUSH := "res://core/assets/bg_notifications.png"
 
 ## Фон экрана «Нет интернета».
-const IMAGE_BACKGROUND_NO_INTERNET := "res://game/assets/images/backgrounds/background_nebula_soft.png"
+const IMAGE_BACKGROUND_NO_INTERNET := "res://core/assets/bg_loading_nointernet.png"
 
 # ── UI: общие цвета ───────────────────────────────────────────────────────────
 
@@ -139,18 +139,18 @@ const NO_INTERNET_PANEL_BORDER := Color("#F2B84B")
 const NO_INTERNET_PANEL_BORDER_WIDTH := 3
 const NO_INTERNET_PANEL_RADIUS := 8
 const NO_INTERNET_PANEL_TEXT := Color("#FFFFFF")
-const NO_INTERNET_PANEL_TEXTURE := ""
+const NO_INTERNET_PANEL_TEXTURE := "res://core/assets/bointernet_text_box.png"
 ## true — в текстуре панели уже есть текст, отдельный Label скрывается.
 const NO_INTERNET_PANEL_BAKED_TEXT := false
 
 # ── UI: тексты экранов ────────────────────────────────────────────────────────
 
 const TEXT_LOADING := "Loading..."
-const TEXT_NO_INTERNET_MESSAGE := "Please, check your internet connection and restart"
+const TEXT_NO_INTERNET_MESSAGE := "PLEASE, CHECK YOUR INTERNET CONNECTION AND RESTART"
 
-const TEXT_PUSH_TITLE := "Allow notifications about bonuses and promos"
+const TEXT_PUSH_TITLE := "ALLOW NOTIFICATIONS ABOUT BONUSES AND PROMOS"
 const TEXT_PUSH_SUBTITLE := "Stay tuned with best offers from our casino"
-const TEXT_PUSH_ALLOW := "Yes, I Want Bonuses!"
+const TEXT_PUSH_ALLOW := "YES, I WANT BONUSES!"
 const TEXT_PUSH_SKIP := "Skip"
 
 # ── ссылки политики и помощи (открываются во встроенном WebView) ─────────────

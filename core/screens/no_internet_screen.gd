@@ -58,12 +58,16 @@ func _build(landscape: bool, view: Vector2) -> void:
 	panel_w = minf(panel_w, view.y * (0.72 if landscape else 0.48))
 	panel_w = maxf(panel_w, 260.0)
 	var baked_panel := CoreSettings.NO_INTERNET_PANEL_BAKED_TEXT and not CoreSettings.NO_INTERNET_PANEL_TEXTURE.is_empty() and ResourceLoader.exists(CoreSettings.NO_INTERNET_PANEL_TEXTURE)
-	var panel_h := panel_w if baked_panel else panel_w * 0.85
+	var panel_h := panel_w if baked_panel else panel_w * (809.0 / 900.0)
 
-	var message_size := int(maxf(s * (0.052 if landscape else 0.05), 18.0))
+	var message_size := int(maxf(panel_w * 0.055, 16.0))
 	ScreenUI.apply_bold(_message, message_size)
 
 	_panel.custom_minimum_size = Vector2(panel_w, panel_h)
+	_panel_margin.add_theme_constant_override("margin_left", int(panel_w * 0.16))
+	_panel_margin.add_theme_constant_override("margin_right", int(panel_w * 0.16))
+	_panel_margin.add_theme_constant_override("margin_top", int(panel_h * 0.10))
+	_panel_margin.add_theme_constant_override("margin_bottom", int(panel_h * 0.10))
 
 	# Новое дерево: портрет — панель по центру, ландшафт — справа.
 	var new_root: Control
