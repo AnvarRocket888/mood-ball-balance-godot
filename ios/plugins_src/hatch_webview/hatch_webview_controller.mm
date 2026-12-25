@@ -53,6 +53,9 @@ static NSString *const kHatchScrollFocusedFieldJS =
 
 @interface HatchWebViewController ()
 @property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, strong) UIImageView *navigationCover;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, UIImage *> *pageSnapshots;
+@property (nonatomic, copy, nullable) NSString *pendingSnapshotURL;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 @property (nonatomic, strong) UIButton *closeButton;
 @property (nonatomic, strong) NSURL *initialURL;
@@ -69,6 +72,8 @@ static NSString *const kHatchScrollFocusedFieldJS =
 - (void)loadInitialURLIfNeeded;
 - (void)applyBackgroundColor;
 - (void)configureUserScripts:(WKUserContentController *)controller;
+- (void)capturePageSnapshot;
+- (void)hideNavigationCover;
 @end
 
 @implementation HatchWebViewController
@@ -79,6 +84,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		_initialURL = url;
 		_retryCount = 0;
 		_firstLoadFinished = NO;
+		_pageSnapshots = [NSMutableDictionary dictionary];
 		self.modalPresentationStyle = UIModalPresentationFullScreen;
 	}
 	return self;
@@ -110,6 +116,16 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	self.webView = webView;
 	[self.view addSubview:webView];
 
+	UIImageView *navigationCover = [[UIImageView alloc] initWithFrame:CGRectZero];
+	navigationCover.translatesAutoresizingMaskIntoConstraints = NO;
+	navigationCover.contentMode = UIViewContentModeScaleAspectFill;
+	navigationCover.clipsToBounds = YES;
+	navigationCover.userInteractionEnabled = NO;
+	navigationCover.backgroundColor = UIColor.blackColor;
+	navigationCover.hidden = YES;
+	self.navigationCover = navigationCover;
+	[self.view addSubview:navigationCover];
+
 	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
 	spinner.translatesAutoresizingMaskIntoConstraints = NO;
 	[spinner startAnimating];
@@ -139,6 +155,11 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		[webView.bottomAnchor constraintEqualToAnchor:safeArea.bottomAnchor],
 		[webView.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor],
 		[webView.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor],
+
+		[navigationCover.topAnchor constraintEqualToAnchor:webView.topAnchor],
+		[navigationCover.bottomAnchor constraintEqualToAnchor:webView.bottomAnchor],
+		[navigationCover.leadingAnchor constraintEqualToAnchor:webView.leadingAnchor],
+		[navigationCover.trailingAnchor constraintEqualToAnchor:webView.trailingAnchor],
 
 		[spinner.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
 		[spinner.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
@@ -225,6 +246,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	if (@available(iOS 15.0, *)) {
 		self.webView.underPageBackgroundColor = background;
 	}
+	self.navigationCover.backgroundColor = background;
 	self.spinner.color = self.whiteBackground ? UIColor.darkGrayColor : UIColor.whiteColor;
 }
 
@@ -334,6 +356,11 @@ static NSString *const kHatchScrollFocusedFieldJS =
 			[scheme isEqualToString:@"about"] || [scheme isEqualToString:@"javascript"] ||
 			[scheme isEqualToString:@"data"] || [scheme isEqualToString:@"blob"] ||
 			[scheme isEqualToString:@"file"]) {
+		if (navigationAction.targetFrame.isMainFrame) {
+			self.pendingSnapshotURL = navigationAction.navigationType == WKNavigationTypeBackForward
+				? url.absoluteString
+				: nil;
+		}
 		decisionHandler(WKNavigationActionPolicyAllow);
 		return;
 	}
@@ -347,7 +374,12 @@ static NSString *const kHatchScrollFocusedFieldJS =
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
-	// Загрузка — спиннер остаётся.
+	// Back/forward на страницу, вытесненную из кэша WebKit, иначе покажет белый документ до CSS.
+	if (self.pendingSnapshotURL) {
+		UIImage *snapshot = self.pageSnapshots[self.pendingSnapshotURL];
+		self.navigationCover.image = snapshot;
+		self.navigationCover.hidden = NO;
+	}
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
@@ -356,14 +388,49 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	[webView evaluateJavaScript:kHatchTextSizeFixJS completionHandler:nil];
 	[webView evaluateJavaScript:kHatchScrollFocusedFieldJS completionHandler:nil];
 	self.firstLoadFinished = YES;
+	// Hide after the page has painted so the white document surface never shows.
+	__weak typeof(self) weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		[weakSelf hideNavigationCover];
+		[weakSelf capturePageSnapshot];
+	});
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+	[self hideNavigationCover];
 	[self handleLoadError:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+	[self hideNavigationCover];
 	[self handleLoadError:error];
+}
+
+- (void)hideNavigationCover {
+	self.navigationCover.hidden = YES;
+	self.navigationCover.image = nil;
+	self.pendingSnapshotURL = nil;
+}
+
+- (void)capturePageSnapshot {
+	NSURL *url = self.webView.URL;
+	if (!url || self.webView.bounds.size.width <= 0 || self.webView.bounds.size.height <= 0) {
+		return;
+	}
+	NSString *key = url.absoluteString;
+	WKSnapshotConfiguration *config = [[WKSnapshotConfiguration alloc] init];
+	config.rect = self.webView.bounds;
+	__weak typeof(self) weakSelf = self;
+	[self.webView takeSnapshotWithConfiguration:config completionHandler:^(UIImage *image, NSError *error) {
+		HatchWebViewController *strongSelf = weakSelf;
+		if (!strongSelf || !image || error) {
+			return;
+		}
+		if (strongSelf.pageSnapshots.count > 16) {
+			[strongSelf.pageSnapshots removeAllObjects];
+		}
+		strongSelf.pageSnapshots[key] = image;
+	}];
 }
 
 - (void)handleLoadError:(NSError *)error {
