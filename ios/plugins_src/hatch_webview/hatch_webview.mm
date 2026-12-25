@@ -103,6 +103,7 @@ public:
 				return;
 			}
 			if (g_controller) {
+				[g_controller setWhiteBackground:g_white_background];
 				[g_controller loadURL:url];
 				return;
 			}

@@ -63,11 +63,13 @@ static NSString *const kHatchScrollFocusedFieldJS =
 @property (nonatomic, assign) NSInteger retryCount;
 @property (nonatomic, assign) BOOL firstLoadFinished;
 @property (nonatomic, assign) BOOL whiteBackground;
+@property (nonatomic, strong, nullable) WKUserScript *backgroundScript;
 
 - (void)prepareUserAgentThenLoadInitialURL;
 - (void)applyUserAgentSuffix;
 - (void)loadInitialURLIfNeeded;
 - (void)applyBackgroundColor;
+- (void)applyBackgroundScript;
 @end
 
 @implementation HatchWebViewController
@@ -86,8 +88,6 @@ static NSString *const kHatchScrollFocusedFieldJS =
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.view.backgroundColor = UIColor.blackColor;
-
 	WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
 	configuration.allowsInlineMediaPlayback = YES;
 	configuration.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
@@ -104,12 +104,8 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
 	webView.translatesAutoresizingMaskIntoConstraints = NO;
 	webView.opaque = NO;
-	webView.backgroundColor = UIColor.clearColor;
-	webView.scrollView.backgroundColor = UIColor.clearColor;
-	webView.scrollView.opaque = NO;
-	if (@available(iOS 15.0, *)) {
-		webView.underPageBackgroundColor = UIColor.blackColor;
-	}
+	webView.backgroundColor = UIColor.blackColor;
+	webView.scrollView.backgroundColor = UIColor.blackColor;
 	webView.scrollView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
 	webView.allowsBackForwardNavigationGestures = YES;
 	webView.navigationDelegate = self;
@@ -122,7 +118,6 @@ static NSString *const kHatchScrollFocusedFieldJS =
 
 	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
 	spinner.translatesAutoresizingMaskIntoConstraints = NO;
-	spinner.color = UIColor.whiteColor;
 	[spinner startAnimating];
 	self.spinner = spinner;
 	[self.view addSubview:spinner];
@@ -222,20 +217,44 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		});
 		return;
 	}
-	[self applyBackgroundColor];
+	if (self.isViewLoaded) {
+		[self applyBackgroundColor];
+	}
 }
 
 - (void)applyBackgroundColor {
 	UIColor *background = self.whiteBackground ? UIColor.whiteColor : UIColor.blackColor;
 	self.view.backgroundColor = background;
-	self.webView.opaque = self.whiteBackground;
-	self.webView.backgroundColor = self.whiteBackground ? UIColor.whiteColor : UIColor.clearColor;
-	self.webView.scrollView.opaque = self.whiteBackground;
-	self.webView.scrollView.backgroundColor = self.whiteBackground ? UIColor.whiteColor : UIColor.clearColor;
-	if (@available(iOS 15.0, *)) {
-		self.webView.underPageBackgroundColor = background;
-	}
+	self.webView.backgroundColor = background;
+	self.webView.scrollView.backgroundColor = background;
 	self.spinner.color = self.whiteBackground ? UIColor.darkGrayColor : UIColor.whiteColor;
+	[self applyBackgroundScript];
+}
+
+// Document canvas defaults to white until the page CSS loads — fix background at document start.
+- (void)applyBackgroundScript {
+	if (!self.webView) {
+		return;
+	}
+	WKUserContentController *controller = self.webView.configuration.userContentController;
+	if (self.backgroundScript) {
+		[controller removeUserScript:self.backgroundScript];
+	}
+	NSString *source = [NSString stringWithFormat:
+		@"(function(){"
+		@" var id = 'hatch-bg-fix';"
+		@" if (document.getElementById(id)) { return; }"
+		@" var style = document.createElement('style');"
+		@" style.id = id;"
+		@" style.textContent = 'html{background-color:%@!important;}';"
+		@" (document.head || document.documentElement).appendChild(style);"
+		@"})();",
+		self.whiteBackground ? @"#fff" : @"#000"];
+	self.backgroundScript = [[WKUserScript alloc]
+		initWithSource:source
+		injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+		forMainFrameOnly:YES];
+	[controller addUserScript:self.backgroundScript];
 }
 
 - (void)setLocked:(BOOL)locked {
