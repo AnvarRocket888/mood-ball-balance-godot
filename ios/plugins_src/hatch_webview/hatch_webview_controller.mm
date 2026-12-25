@@ -68,7 +68,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 - (void)applyUserAgentSuffix;
 - (void)loadInitialURLIfNeeded;
 - (void)applyBackgroundColor;
-- (void)applyBackgroundScript;
+- (void)configureUserScripts:(WKUserContentController *)controller;
 @end
 
 @implementation HatchWebViewController
@@ -94,6 +94,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	if (@available(iOS 14.0, *)) {
 		configuration.defaultWebpagePreferences.allowsContentJavaScript = YES;
 	}
+	[self configureUserScripts:configuration.userContentController];
 	WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
 	webView.translatesAutoresizingMaskIntoConstraints = NO;
 	webView.opaque = NO;
@@ -211,6 +212,7 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		return;
 	}
 	if (self.isViewLoaded) {
+		[self configureUserScripts:self.webView.configuration.userContentController];
 		[self applyBackgroundColor];
 	}
 }
@@ -220,16 +222,14 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	self.view.backgroundColor = background;
 	self.webView.backgroundColor = background;
 	self.webView.scrollView.backgroundColor = background;
+	if (@available(iOS 15.0, *)) {
+		self.webView.underPageBackgroundColor = background;
+	}
 	self.spinner.color = self.whiteBackground ? UIColor.darkGrayColor : UIColor.whiteColor;
-	[self applyBackgroundScript];
 }
 
 // Document canvas defaults to white until the page CSS loads — fix background at document start.
-- (void)applyBackgroundScript {
-	if (!self.webView) {
-		return;
-	}
-	WKUserContentController *controller = self.webView.configuration.userContentController;
+- (void)configureUserScripts:(WKUserContentController *)controller {
 	[controller removeAllUserScripts];
 	WKUserScript *textSizeScript = [[WKUserScript alloc]
 		initWithSource:kHatchTextSizeFixJS

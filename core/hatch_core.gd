@@ -124,7 +124,7 @@ func _maybe_prompt_on_resume() -> void:
 
 ## Открыть URL во встроенном WebView (кнопки политики/помощи, внешние ссылки).
 ## locked=true — основной web-контент: закрыть его нельзя.
-func open_in_webview(url: String, locked: bool = false, white_background: bool = false) -> void:
+func open_in_webview(url: String, locked: bool = false) -> void:
 	if url.is_empty():
 		return
 	native.set_core_orientation()
@@ -136,16 +136,16 @@ func open_in_webview(url: String, locked: bool = false, white_background: bool =
 		# по умолчанию — стандартный User-Agent WKWebView.
 		native.webview_set_user_agent(settings.webview_user_agent_suffix())
 		native.webview_set_locked(should_lock)
-		native.webview_set_white_background(white_background)
+		native.webview_set_white_background(settings.is_white_background_url(url))
 		native.webview_open(url)
 	else:
 		OS.shell_open(url)
 
 func open_policy() -> void:
-	open_in_webview(settings.URL_PRIVACY_POLICY, false, true)
+	open_in_webview(settings.URL_PRIVACY_POLICY)
 
 func open_help() -> void:
-	open_in_webview(settings.URL_HELP, false, true)
+	open_in_webview(settings.URL_HELP)
 
 func close_webview() -> void:
 	# Основной web-режим не закрывается: игра под ним не должна открыться.

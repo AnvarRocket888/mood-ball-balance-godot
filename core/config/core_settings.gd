@@ -158,6 +158,10 @@ const TEXT_PUSH_SKIP := "Skip"
 const URL_PRIVACY_POLICY := "https://mood-ball-balance.com/privacy-policy.html"
 const URL_HELP := "https://mood-ball-balance.com/support.html"
 
+## Фон WebView: белый только для страниц политики и поддержки, остальные — чёрный.
+func is_white_background_url(url: String) -> bool:
+	return url == URL_PRIVACY_POLICY or url == URL_HELP
+
 # ── Игра ──────────────────────────────────────────────────────────────────────
 
 ## Сцена игры, которая показывается в режиме «игра» (в этом репозитории — фантик).

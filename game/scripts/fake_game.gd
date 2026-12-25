@@ -129,4 +129,4 @@ func _on_simulate_push() -> void:
 	var core_log: Variant = core.get("log")
 	if core_log != null:
 		core_log.info("fake_game", "simulated push → " + url)
-	core.call("open_in_webview", url, false, true)
+	core.call("open_in_webview", url, false)
