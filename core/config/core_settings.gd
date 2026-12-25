@@ -145,7 +145,7 @@ const NO_INTERNET_PANEL_BAKED_TEXT := false
 
 # ── UI: тексты экранов ────────────────────────────────────────────────────────
 
-const TEXT_LOADING := "Loading..."
+const TEXT_LOADING := ""
 const TEXT_NO_INTERNET_MESSAGE := "Please, check your internet connection and restart"
 
 const TEXT_PUSH_TITLE := "Allow notifications about bonuses and promos"
@@ -171,6 +171,7 @@ const GAME_SCENE := "res://game/scenes/app.tscn"
 ##
 ## Экран игры НЕ поворачивается. Экраны кора и WebView — наоборот, следуют
 ## сенсору даже при заблокированном системном автоповороте.
-## Значение должно совпадать с display/window/handheld/orientation в project.godot;
-## меняйте оба места вместе.
+## В project.godot для gray-сборки стоит Sensor (6), чтобы загрузка и WebView
+## не прыгали в портрет при старте; при открытии игры кор включает GAME_ORIENTATION.
+## White-сборка в export_ios.sh фиксирует портрет в project.godot.
 const GAME_ORIENTATION := 1

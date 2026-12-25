@@ -10,6 +10,9 @@ func run(t) -> void:
 	t.eq(Icons.code("sparkles"), Icons.SPARKLES, "icon lookup")
 	t.ok(UiScale.px(16) > 44.0, "ui scale")
 
+	t.ok(CoreSettings.TEXT_LOADING.is_empty(), "loading text hidden")
+	t.ok(not CoreSettings.IMAGE_LOGO.is_empty(), "loading image visible")
+
 	var chip = load("res://game/scenes/components/tag_chip.tscn").instantiate()
 	t.root.add_child(chip)
 	t.ok(chip.has_signal("toggled"), "chip signal")

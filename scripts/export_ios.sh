@@ -83,6 +83,17 @@ text, replacements = re.subn(
 if replacements != 1:
     raise SystemExit("project.godot: run/main_scene not found")
 
+# White-сборка запускает игру напрямую, без core: фиксируем портрет.
+text, replacements = re.subn(
+    r'^window/handheld/orientation=.*$',
+    'window/handheld/orientation=1',
+    text,
+    count=1,
+    flags=re.MULTILINE,
+)
+if replacements != 1:
+    raise SystemExit("project.godot: window/handheld/orientation not found")
+
 text, _ = re.subn(r'^HatchCore=.*\n?', '', text, count=1, flags=re.MULTILINE)
 text = re.sub(r'(?ms)^\[autoload\]\n\s*(?=^\[|\Z)', '', text, count=1)
 

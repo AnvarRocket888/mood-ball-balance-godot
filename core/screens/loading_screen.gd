@@ -42,6 +42,7 @@ func _ready() -> void:
 			_logo.texture = load(logo_path)
 
 	_title.text = CoreSettings.TEXT_LOADING
+	_title.visible = not _title.text.is_empty()
 	_title.add_theme_color_override("font_color", CoreSettings.COLOR_TEXT_PRIMARY)
 	_spinner.color = CoreSettings.COLOR_GOLD
 
