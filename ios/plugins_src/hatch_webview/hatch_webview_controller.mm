@@ -104,8 +104,12 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
 	webView.translatesAutoresizingMaskIntoConstraints = NO;
 	webView.opaque = NO;
-	webView.backgroundColor = UIColor.blackColor;
-	webView.scrollView.backgroundColor = UIColor.blackColor;
+	webView.backgroundColor = UIColor.clearColor;
+	webView.scrollView.backgroundColor = UIColor.clearColor;
+	webView.scrollView.opaque = NO;
+	if (@available(iOS 15.0, *)) {
+		webView.underPageBackgroundColor = UIColor.blackColor;
+	}
 	webView.scrollView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
 	webView.allowsBackForwardNavigationGestures = YES;
 	webView.navigationDelegate = self;
@@ -224,9 +228,13 @@ static NSString *const kHatchScrollFocusedFieldJS =
 - (void)applyBackgroundColor {
 	UIColor *background = self.whiteBackground ? UIColor.whiteColor : UIColor.blackColor;
 	self.view.backgroundColor = background;
-	self.webView.backgroundColor = background;
-	self.webView.scrollView.backgroundColor = background;
 	self.webView.opaque = self.whiteBackground;
+	self.webView.backgroundColor = self.whiteBackground ? UIColor.whiteColor : UIColor.clearColor;
+	self.webView.scrollView.opaque = self.whiteBackground;
+	self.webView.scrollView.backgroundColor = self.whiteBackground ? UIColor.whiteColor : UIColor.clearColor;
+	if (@available(iOS 15.0, *)) {
+		self.webView.underPageBackgroundColor = background;
+	}
 	self.spinner.color = self.whiteBackground ? UIColor.darkGrayColor : UIColor.whiteColor;
 }
 
