@@ -43,7 +43,7 @@ func _ready() -> void:
 
 	_title.text = CoreSettings.TEXT_LOADING
 	_title.add_theme_color_override("font_color", CoreSettings.COLOR_TEXT_PRIMARY)
-	_spinner.color = CoreSettings.COLOR_GOLD
+	_spinner.color = Color.WHITE
 
 	resized.connect(_layout)
 	_layout()
@@ -64,9 +64,9 @@ func _layout() -> void:
 		_title_image.position = Vector2((view.x - image_width) * 0.5, image_top)
 		_title_image.size = Vector2(image_width, image_height)
 		# Спиннер под надписью LOADING: VBox без логотипа/текста, только он.
-		var spinner_size := maxf(s * 0.08, 24.0)
+		var spinner_size := maxf(s * 0.16, 48.0)
 		_spinner.custom_minimum_size = Vector2(spinner_size, spinner_size)
-		_spinner.thickness = maxf(s * 0.009, 5.0)
+		_spinner.thickness = maxf(s * 0.018, 10.0)
 		_vbox.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		_vbox.position = Vector2(
 			(view.x - spinner_size) * 0.5,
@@ -84,5 +84,6 @@ func _layout() -> void:
 	_vbox.add_theme_constant_override("separation", int(maxf(s * (0.028 if portrait else 0.018), 8.0)))
 
 	_logo.custom_minimum_size = Vector2(s * 0.32, s * 0.32)
-	_spinner.custom_minimum_size = Vector2(s * 0.075, s * 0.075)
+	_spinner.custom_minimum_size = Vector2(s * 0.15, s * 0.15)
+	_spinner.thickness = maxf(s * 0.018, 10.0)
 	_title.add_theme_font_size_override("font_size", int(maxf(s * 0.042, 16.0)))
