@@ -63,7 +63,6 @@ static NSString *const kHatchScrollFocusedFieldJS =
 @property (nonatomic, assign) NSInteger retryCount;
 @property (nonatomic, assign) BOOL firstLoadFinished;
 @property (nonatomic, assign) BOOL whiteBackground;
-@property (nonatomic, strong, nullable) WKUserScript *backgroundScript;
 
 - (void)prepareUserAgentThenLoadInitialURL;
 - (void)applyUserAgentSuffix;
@@ -95,12 +94,6 @@ static NSString *const kHatchScrollFocusedFieldJS =
 	if (@available(iOS 14.0, *)) {
 		configuration.defaultWebpagePreferences.allowsContentJavaScript = YES;
 	}
-	WKUserScript *textSizeScript = [[WKUserScript alloc]
-		initWithSource:kHatchTextSizeFixJS
-		injectionTime:WKUserScriptInjectionTimeAtDocumentStart
-		forMainFrameOnly:NO];
-	[configuration.userContentController addUserScript:textSizeScript];
-
 	WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
 	webView.translatesAutoresizingMaskIntoConstraints = NO;
 	webView.opaque = NO;
@@ -237,9 +230,12 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		return;
 	}
 	WKUserContentController *controller = self.webView.configuration.userContentController;
-	if (self.backgroundScript) {
-		[controller removeUserScript:self.backgroundScript];
-	}
+	[controller removeAllUserScripts];
+	WKUserScript *textSizeScript = [[WKUserScript alloc]
+		initWithSource:kHatchTextSizeFixJS
+		injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+		forMainFrameOnly:NO];
+	[controller addUserScript:textSizeScript];
 	NSString *source = [NSString stringWithFormat:
 		@"(function(){"
 		@" var id = 'hatch-bg-fix';"
@@ -250,11 +246,11 @@ static NSString *const kHatchScrollFocusedFieldJS =
 		@" (document.head || document.documentElement).appendChild(style);"
 		@"})();",
 		self.whiteBackground ? @"#fff" : @"#000"];
-	self.backgroundScript = [[WKUserScript alloc]
+	WKUserScript *backgroundScript = [[WKUserScript alloc]
 		initWithSource:source
 		injectionTime:WKUserScriptInjectionTimeAtDocumentStart
 		forMainFrameOnly:YES];
-	[controller addUserScript:self.backgroundScript];
+	[controller addUserScript:backgroundScript];
 }
 
 - (void)setLocked:(BOOL)locked {
