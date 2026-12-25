@@ -15,8 +15,9 @@ config/description="iOS core for Godot games: AppsFlyer + Firebase push + config
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://Icon.png"
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/image="res://launch_black.png"
 boot_splash/show_image=false
-boot_splash/bg_color=Color(0.137255, 0, 0.235294, 1)
 
 [autoload]
 
