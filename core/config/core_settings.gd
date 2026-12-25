@@ -78,10 +78,10 @@ const PUSH_PROMPT_COOLDOWN_DAYS := 3
 # Пути можно указывать и на файлы вне core/assets (любой res:// путь).
 
 ## Логотип на экране загрузки (пусто — иконка проекта icon.svg).
-const IMAGE_LOGO := "res://game/assets/images/branding/loading_wordmark.png"
+const IMAGE_LOGO := ""
 
 ## Готовая надпись LOADING (если задана, заменяет логотип и текст; спиннер остаётся).
-const IMAGE_LOADING_TITLE := ""
+const IMAGE_LOADING_TITLE := "res://game/assets/images/branding/loading_wordmark.png"
 
 ## Фон экрана загрузки.
 const IMAGE_BACKGROUND_LOADING := "res://game/assets/images/backgrounds/background_nebula_soft.png"
@@ -145,7 +145,7 @@ const NO_INTERNET_PANEL_BAKED_TEXT := false
 
 # ── UI: тексты экранов ────────────────────────────────────────────────────────
 
-const TEXT_LOADING := ""
+const TEXT_LOADING := "Loading..."
 const TEXT_NO_INTERNET_MESSAGE := "Please, check your internet connection and restart"
 
 const TEXT_PUSH_TITLE := "Allow notifications about bonuses and promos"
