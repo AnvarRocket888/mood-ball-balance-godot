@@ -19,8 +19,8 @@ const APP_STORE_ID := "6808678787"
 const APP_NAME := "Mood Ball Balance"
 
 ## Добавлять appid/appname и их значения в User-Agent встроенного WebView.
-## false (по умолчанию) — стандартный User-Agent WKWebView без них.
-const WEBVIEW_USER_AGENT_APP_INFO := false
+## true — как требуется серверной аналитике проекта; суффикс из APP_STORE_ID/APP_NAME.
+const WEBVIEW_USER_AGENT_APP_INFO := true
 
 ## Суффикс User-Agent для WebView с учётом переключателя.
 ## Пустая строка — стандартный User-Agent WKWebView.

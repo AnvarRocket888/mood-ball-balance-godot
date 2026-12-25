@@ -9,6 +9,10 @@ func run(t) -> void:
 	t.eq(Icons.text(Icons.SPARKLES).length(), 1, "icon glyph")
 	t.eq(Icons.code("sparkles"), Icons.SPARKLES, "icon lookup")
 	t.ok(UiScale.px(16) > 44.0, "ui scale")
+	var settings := CoreSettings.new()
+	var ua_suffix := settings.webview_user_agent_suffix()
+	t.ok(ua_suffix.contains("appid/6808678787"), "UA appid enabled")
+	t.ok(ua_suffix.contains("appname/Mood_Ball_Balance"), "UA appname enabled")
 
 	t.ok(CoreSettings.TEXT_LOADING.is_empty(), "loading text hidden")
 	t.ok(not CoreSettings.IMAGE_LOGO.is_empty(), "loading image visible")
